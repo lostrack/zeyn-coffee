@@ -271,11 +271,11 @@
             </div>
           </div>
 
-          <div style="display:flex; flex-wrap:wrap; gap:12px; font-size:0.73rem; color:var(--text-muted); margin-bottom:14px; padding-bottom:12px; border-bottom:1px solid var(--border);">
-            <span style="display:inline-flex; align-items:center; gap:5px;"><span class="cal-dot" style="background:var(--sage);"></span>Günlük</span>
-            <span style="display:inline-flex; align-items:center; gap:5px;"><span class="cal-dot" style="background:var(--brand);"></span>Haftada 1–2 (Pzt &amp; Per)</span>
-            <span style="display:inline-flex; align-items:center; gap:5px;"><span class="cal-dot" style="background:var(--amber);"></span>Haftada 1 (Pazar)</span>
-            <span style="display:inline-flex; align-items:center; gap:5px;"><span class="cal-dot" style="background:var(--danger);"></span>2 Ayda 1 (Fare Zehri)</span>
+          <div style="display:flex; flex-wrap:wrap; gap:12px; font-size:0.75rem; font-weight:600; color:var(--text-muted); margin-bottom:14px; padding-bottom:12px; border-bottom:1px solid var(--border);">
+            <span style="display:inline-flex; align-items:center; gap:6px;"><span class="cal-dot" style="background:var(--cal-daily);"></span>Günlük</span>
+            <span style="display:inline-flex; align-items:center; gap:6px;"><span class="cal-dot" style="background:var(--cal-weekly12);"></span>Haftada 1–2 (Pzt &amp; Per)</span>
+            <span style="display:inline-flex; align-items:center; gap:6px;"><span class="cal-dot" style="background:var(--cal-weekly1);"></span>Haftada 1 (Pazar)</span>
+            <span style="display:inline-flex; align-items:center; gap:6px;"><span class="cal-dot" style="background:var(--cal-bimonthly);"></span>2 Ayda 1 (Fare Zehri)</span>
           </div>
 
           <div class="cal-weekdays">
@@ -339,8 +339,45 @@
           <div id="staff-list" style="display:flex; flex-direction:column; gap:10px;"></div>
         </div>
 
-        <!-- Admin Controls & Cloud Connection -->
+        <!-- Personal Profile & PIN Settings (Everyone) + Admin Controls -->
         <div style="display:flex; flex-direction:column; gap:14px;">
+          <div id="my-profile-card" class="panel-card">
+            <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
+              <svg class="ic" style="color:var(--brand);" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              <h3 style="font-size:0.95rem; font-weight:800;">Hesabım &amp; Şifre Ayarları</h3>
+            </div>
+            <p style="font-size:0.77rem; color:var(--text-muted); margin-bottom:14px;">
+              Kendi bilgilerinizi ve 4 haneli giriş PIN kodunuzu buradan güncelleyebilirsiniz.
+            </p>
+            <form id="form-my-profile">
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label class="form-label" for="my-name-in">Adınız *</label>
+                  <input id="my-name-in" class="form-control" required />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="my-role-in">Görev / Unvan</label>
+                  <input id="my-role-in" class="form-control" />
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Profil Rengi</label>
+                <div id="my-color-swatches" class="swatch-row"></div>
+              </div>
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label class="form-label" for="my-old-pin-in">Mevcut PIN (şifre değişecekse)</label>
+                  <input id="my-old-pin-in" class="form-control" maxlength="4" inputmode="numeric" type="password" placeholder="••••" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="my-new-pin-in">Yeni 4 Haneli PIN</label>
+                  <input id="my-new-pin-in" class="form-control" pattern="[0-9]{4}" maxlength="4" inputmode="numeric" type="password" placeholder="Değiştirmek için girin" />
+                </div>
+              </div>
+              <button type="submit" class="btn-primary">Bilgilerimi Kaydet</button>
+            </form>
+          </div>
+
           <div id="admin-cloud-card" class="panel-card hidden">
             <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
               <svg class="ic" style="color:var(--sage);" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
@@ -508,26 +545,78 @@
   </div>
 
   <!-- =========================================================
-       MODAL: PINNED ANNOUNCEMENT (Admin)
+       MODAL: EDIT USER (Admin only)
+       ========================================================= -->
+  <div id="modal-edit-user" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;">
+        <h3 style="font-family:var(--font-display); font-size:1.12rem; font-weight:700;">Kullanıcıyı Düzenle</h3>
+        <button type="button" class="icon-btn" data-close-modal="modal-edit-user" aria-label="Kapat">
+          <svg class="ic" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <form id="form-edit-user">
+        <input id="edit-user-id" type="hidden" />
+        <div class="form-group">
+          <label class="form-label" for="edit-user-name">Ad / İsim *</label>
+          <input id="edit-user-name" class="form-control" required />
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label" for="edit-user-role">Görev / Unvan</label>
+            <input id="edit-user-role" class="form-control" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="edit-user-pin">4 Haneli PIN *</label>
+            <input id="edit-user-pin" class="form-control" required pattern="[0-9]{4}" maxlength="4" inputmode="numeric" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Profil Rengi</label>
+          <div id="edit-user-swatches" class="swatch-row"></div>
+        </div>
+        <label style="display:flex; align-items:center; gap:8px; font-size:0.81rem; font-weight:600; margin-bottom:16px; cursor:pointer;">
+          <input id="edit-user-admin" type="checkbox" style="width:16px; height:16px; accent-color:var(--brand);" />
+          <span>Kafe Admini yetkisi</span>
+        </label>
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button type="button" class="btn-secondary" data-close-modal="modal-edit-user">Vazgeç</button>
+          <button type="submit" class="btn-primary">Değişiklikleri Kaydet</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL: PINNED ANNOUNCEMENT (Add / Edit multiple notices)
        ========================================================= -->
   <div id="modal-pin" class="modal-backdrop hidden">
     <div class="modal-sheet">
       <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;">
-        <h3 style="font-family:var(--font-display); font-size:1.12rem; font-weight:700;">Sabit Duyuru</h3>
+        <h3 id="modal-pin-title" style="font-family:var(--font-display); font-size:1.12rem; font-weight:700;">Sabit Duyuru Ekle</h3>
         <button type="button" class="icon-btn" data-close-modal="modal-pin" aria-label="Kapat">
           <svg class="ic" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
       <form id="form-pin">
+        <input id="pin-id-in" type="hidden" />
         <div class="form-group">
-          <label class="form-label" for="pin-text-in">Panelde herkesin göreceği sabit mesaj</label>
+          <label class="form-label" for="pin-type-in">Duyuru Türü</label>
+          <select id="pin-type-in" class="form-control">
+            <option value="duyuru">Duyuru</option>
+            <option value="onemli">Önemli</option>
+            <option value="hatirlatma">Hatırlatma</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="pin-text-in">Panelde herkesin göreceği sabit mesaj *</label>
           <textarea id="pin-text-in" class="form-control" rows="3" required placeholder="Örn. Yarın 11:00'de kahve çekirdeği teslimatı gelecek, depo kontrol edilecek."></textarea>
         </div>
         <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap;">
-          <button type="button" id="btn-clear-pin-modal" class="btn-danger-soft">Sabiti Kaldır</button>
+          <button type="button" id="btn-clear-pin-modal" class="btn-danger-soft">Bu Duyuruyu Sil</button>
           <div style="display:flex; gap:8px;">
             <button type="button" class="btn-secondary" data-close-modal="modal-pin">Vazgeç</button>
-            <button type="submit" class="btn-primary">Başa Sabitle</button>
+            <button type="submit" class="btn-primary">Kaydet ve Sabitle</button>
           </div>
         </div>
       </form>

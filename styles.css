@@ -27,6 +27,11 @@
   --danger: #B83A2D;
   --danger-soft: rgba(184, 58, 45, 0.11);
 
+  --cal-daily: #169C5E;
+  --cal-weekly12: #E05A1E;
+  --cal-weekly1: #D99100;
+  --cal-bimonthly: #DC2626;
+
   --shadow-sm: 0 1px 3px rgba(30, 22, 18, 0.05), 0 4px 12px rgba(30, 22, 18, 0.03);
   --shadow-md: 0 8px 24px -6px rgba(30, 22, 18, 0.09);
   --shadow-lg: 0 20px 44px -12px rgba(30, 22, 18, 0.16);
@@ -64,6 +69,11 @@
 
   --danger: #E06357;
   --danger-soft: rgba(224, 99, 87, 0.16);
+
+  --cal-daily: #2BD183;
+  --cal-weekly12: #FF7B3B;
+  --cal-weekly1: #F5B82E;
+  --cal-bimonthly: #F85149;
 
   --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.25);
   --shadow-md: 0 12px 28px rgba(0, 0, 0, 0.36);
@@ -534,69 +544,160 @@ svg.ic-lg { width: 19px; height: 19px; }
 }
 
 /* ============================================================
-   PINNED ANNOUNCEMENT BANNER
+   PINNED ANNOUNCEMENTS SWIPEABLE CAROUSEL (Attention-Grabbing)
    ============================================================ */
-.pinned-banner {
-  background: var(--bg-elevated);
-  border: 1px solid var(--border);
-  border-left: 4px solid var(--brand);
-  border-radius: 16px;
-  padding: 12px 14px;
-  margin-bottom: 14px;
-  box-shadow: var(--shadow-sm);
+.pinned-carousel-wrap {
+  background: linear-gradient(135deg, #241812 0%, #3E2216 54%, #6E341A 100%);
+  color: #FCF8F2;
+  border: 1px solid rgba(216, 132, 78, 0.38);
+  border-radius: 18px;
+  margin-bottom: 16px;
+  box-shadow: 0 10px 26px -10px rgba(62, 34, 22, 0.42);
+  overflow: hidden;
+  animation: subtleFadeUp 0.28s ease;
+}
+
+.pinned-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 14px;
+  border-bottom: 1px solid rgba(252, 248, 242, 0.12);
+  background: rgba(0, 0, 0, 0.16);
+}
+
+.pinned-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #F4B982;
+}
+
+.pinned-count-pill {
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: rgba(244, 185, 130, 0.18);
+  color: #FCE2C4;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.pinned-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.pinned-ghost-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: rgba(252, 248, 242, 0.11);
+  color: #FCF8F2;
+  font-size: 0.72rem;
+  font-weight: 700;
+  transition: background-color 0.15s ease, transform 0.12s ease;
+}
+.pinned-ghost-btn:hover { background: rgba(252, 248, 242, 0.2); }
+.pinned-ghost-btn:active { transform: scale(0.94); }
+.pinned-ghost-btn.icon-only { width: 26px; height: 26px; padding: 0; justify-content: center; }
+
+.pinned-track {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.pinned-track::-webkit-scrollbar { display: none; }
+
+.pinned-slide {
+  flex: 0 0 100%;
+  width: 100%;
+  scroll-snap-align: start;
+  padding: 13px 15px 14px;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  animation: subtleFadeUp 0.28s ease;
 }
 
-.pinned-left {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
+.pinned-slide-body {
   min-width: 0;
   flex: 1;
 }
 
-.pinned-icon-wrap {
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
-  background: var(--brand-soft);
-  color: var(--brand);
+.pinned-type-row {
   display: flex;
   align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  margin-top: 1px;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-bottom: 5px;
 }
 
-.pinned-kicker {
-  font-size: 0.69rem;
+.pinned-type-tag {
+  font-size: 0.67rem;
   font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 99px;
+  letter-spacing: 0.03em;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--brand);
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
+  background: rgba(244, 185, 130, 0.22);
+  color: #FFD7AE;
+}
+
+.pinned-type-tag.onemli {
+  background: #DC2626;
+  color: #FFFFFF;
+}
+
+.pinned-type-tag.hatirlatma {
+  background: #2A7B56;
+  color: #FFFFFF;
 }
 
 .pinned-meta {
-  font-weight: 500;
-  text-transform: none;
-  letter-spacing: 0;
-  color: var(--text-soft);
+  font-size: 0.72rem;
+  color: rgba(252, 248, 242, 0.66);
 }
 
 .pinned-text {
-  font-size: 0.86rem;
-  font-weight: 600;
-  color: var(--text);
-  margin-top: 2px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.44;
+  color: #FFFFFF;
   word-break: break-word;
+}
+
+.pinned-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 14px 11px;
+}
+
+.pinned-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 99px;
+  background: rgba(252, 248, 242, 0.28);
+  transition: width 0.22s ease, background-color 0.22s ease;
+}
+
+.pinned-dot.active {
+  width: 20px;
+  background: #F4B982;
 }
 
 .pinned-empty-bar {
@@ -605,13 +706,13 @@ svg.ic-lg { width: 19px; height: 19px; }
   align-items: center;
   justify-content: center;
   gap: 7px;
-  padding: 9px 14px;
+  padding: 10px 14px;
   margin-bottom: 14px;
-  border-radius: 13px;
+  border-radius: 14px;
   border: 1.5px dashed var(--border-strong);
   color: var(--text-muted);
-  font-size: 0.78rem;
-  font-weight: 600;
+  font-size: 0.79rem;
+  font-weight: 700;
   transition: border-color 0.16s ease, color 0.16s ease, background-color 0.16s ease;
 }
 
@@ -1421,6 +1522,15 @@ svg.ic-lg { width: 19px; height: 19px; }
 }
 
 .msg-pin-btn:hover { color: var(--brand); background: var(--brand-soft); }
+.msg-del-btn {
+  color: var(--text-soft);
+  padding: 2px;
+  border-radius: 5px;
+  display: inline-flex;
+  align-items: center;
+  transition: color 0.14s ease, background-color 0.14s ease;
+}
+.msg-del-btn:hover { color: var(--danger); background: var(--danger-soft); }
 
 .msg-bubble {
   padding: 9px 13px;
@@ -1512,9 +1622,9 @@ svg.ic-lg { width: 19px; height: 19px; }
 }
 
 .cal-cell {
-  min-height: 50px;
-  padding: 5px 4px;
-  border-radius: 10px;
+  min-height: 54px;
+  padding: 6px 5px;
+  border-radius: 11px;
   border: 1.5px solid var(--border);
   background: var(--bg);
   display: flex;
@@ -1522,24 +1632,52 @@ svg.ic-lg { width: 19px; height: 19px; }
   justify-content: space-between;
   text-align: left;
   min-width: 0;
+  position: relative;
+  overflow: hidden;
   transition: border-color 0.15s ease, transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.15s ease;
 }
 
 .cal-cell:hover { border-color: var(--brand); transform: translateY(-1px); }
-.cal-cell.today { border-color: var(--sage); background: var(--sage-soft); }
+.cal-cell.has-w12 { border-color: rgba(224, 90, 30, 0.45); background: rgba(224, 90, 30, 0.07); }
+.cal-cell.has-w1 { border-color: rgba(217, 145, 0, 0.5); background: rgba(217, 145, 0, 0.08); }
+.cal-cell.has-bi { border-color: rgba(220, 38, 38, 0.65); background: rgba(220, 38, 38, 0.11); }
+.cal-cell.today { border-color: var(--cal-daily); background: rgba(22, 156, 94, 0.13); }
 .cal-cell.selected { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
 .cal-cell.empty { border-color: transparent; background: transparent; pointer-events: none; }
 
 .cal-dots {
   display: flex;
-  gap: 3px;
+  gap: 4px;
   flex-wrap: wrap;
+  align-items: center;
 }
 
 .cal-dot {
-  width: 5px;
-  height: 5px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+}
+
+.swatch-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.swatch-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2.5px solid transparent;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+.swatch-btn:hover { transform: scale(1.1); }
+.swatch-btn.selected {
+  border-color: var(--text);
+  box-shadow: 0 0 0 2px var(--bg-elevated) inset;
+  transform: scale(1.08);
 }
 
 .form-row-2 {
@@ -1711,8 +1849,8 @@ svg.ic-lg { width: 19px; height: 19px; }
   .task-row { padding: 13px 16px; gap: 13px; }
   .panel-card { padding: 18px; }
   .cal-weekdays, .cal-days { gap: 6px; }
-  .cal-cell { min-height: 76px; padding: 7px; border-radius: 12px; }
-  .cal-dot { width: 6px; height: 6px; }
+  .cal-cell { min-height: 78px; padding: 8px; border-radius: 12px; }
+  .cal-dot { width: 9px; height: 9px; }
   .modal-backdrop { align-items: center; }
   .chat-full { height: calc(100vh - 195px); }
 }

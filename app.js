@@ -473,22 +473,40 @@
           }
         }
       })
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'zeyn_messages' }, (payload) => {
-        const msg = payload.new;
-        if (!appState.messages.some(m => m.id === msg.id)) {
-          appState.messages.push(msg);
-          if (msg.sender_name !== appState.currentUser?.name) {
-            if (appState.activeView !== 'chat') appState.unreadChat++;
-            playTone('msg');
-            showToast(msg.sender_name, msg.content);
-            sendBrowserNotification(`Zeyn Coffee · ${msg.sender_name}`, msg.content);
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'zeyn_messages' }, (payload) => {
+        if (payload.eventType === 'INSERT') {
+          const msg = payload.new;
+          if (!appState.messages.some(m => m.id === msg.id)) {
+            appState.messages.push(msg);
+            if (msg.sender_name !== appState.currentUser?.name) {
+              if (appState.activeView !== 'chat') appState.unreadChat++;
+              playTone('msg');
+              showToast(msg.sender_name, msg.content);
+              sendBrowserNotification(`Zeyn Coffee · ${msg.sender_name}`, msg.content);
+            }
+            renderChat(true);
           }
-          renderChat(true);
+        } else if (payload.eventType === 'DELETE') {
+          const oldId = payload.old?.id;
+          if (oldId) {
+            appState.messages = appState.messages.filter(m => m.id !== oldId);
+            renderChat();
+          }
         }
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'zeyn_staff' }, async () => {
         const { data } = await supabase.from('zeyn_staff').select('*').order('created_at', { ascending: true });
-        if (data) { appState.staff = data; renderTeam(); renderLoginStaff(); renderShiftSchedule(); }
+        if (data) {
+          appState.staff = data;
+          if (appState.currentUser) {
+            const refreshed = data.find(u => u.id === appState.currentUser.id);
+            if (refreshed) appState.currentUser = refreshed;
+          }
+          renderHero();
+          renderTeam();
+          renderLoginStaff();
+          renderShiftSchedule();
+        }
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'zeyn_settings' }, async (payload) => {
         const { data } = await supabase.from('zeyn_settings').select('*');
@@ -501,7 +519,9 @@
           renderShiftSchedule();
           if (payload.new?.key === 'pinned_notice' && payload.new?.updated_by !== appState.currentUser?.name) {
             playTone('msg');
-            showToast('Sabit Duyuru Güncellendi', payload.new.value?.text || '');
+            const list = getPinnedItems();
+            const newest = list[list.length - 1];
+            showToast('Sabit Duyuru Güncellendi', newest?.text || 'Duyuru panosu güncellendi.');
           }
         }
       })
@@ -685,78 +705,190 @@
   }
 
   // ============================================================
-  // PINNED ANNOUNCEMENT (Visible to everyone, editable by Admin)
+  // MULTI-ANNOUNCEMENT SWIPEABLE PINNED BANNER
   // ============================================================
+  const PIN_TYPE_LABELS = {
+    duyuru: 'Duyuru',
+    onemli: 'Önemli',
+    hatirlatma: 'Hatırlatma'
+  };
+
+  function getPinnedItems() {
+    const raw = appState.settings.pinned_notice;
+    if (!raw) return [];
+    if (Array.isArray(raw.items)) return raw.items.filter(x => x && x.text);
+    if (raw.text) {
+      return [{
+        id: 'p-legacy',
+        type: 'duyuru',
+        text: raw.text,
+        pinned_by: raw.pinned_by || 'Yönetici',
+        pinned_at: raw.pinned_at || null
+      }];
+    }
+    return [];
+  }
+
   function renderPinnedBanner() {
     const slot = document.getElementById('pinned-slot');
     if (!slot) return;
-    const notice = appState.settings.pinned_notice;
+    const items = getPinnedItems();
     const isAdmin = !!appState.currentUser?.is_admin;
 
-    if (notice && notice.text) {
+    if (items.length > 0) {
+      const multi = items.length > 1;
       slot.innerHTML = `
-        <div class="pinned-banner">
-          <div class="pinned-left">
-            <div class="pinned-icon-wrap">${ICONS.pin}</div>
-            <div style="min-width:0; flex:1;">
-              <div class="pinned-kicker">
-                <span>Sabit Duyuru</span>
-                <span class="pinned-meta">&middot; ${escapeHtml(notice.pinned_by || 'Yönetici')}${notice.pinned_at ? ' · ' + fmtTime(notice.pinned_at) : ''}</span>
-              </div>
-              <p class="pinned-text">${escapeHtml(notice.text)}</p>
+        <div class="pinned-carousel-wrap">
+          <div class="pinned-topbar">
+            <div class="pinned-topbar-left">
+              ${ICONS.pin}
+              <span>Sabit Duyurular</span>
+              ${multi ? `<span id="pinned-counter" class="pinned-count-pill tabular">1 / ${items.length} · Kaydır</span>` : ''}
+            </div>
+            <div class="pinned-topbar-actions">
+              ${multi ? `
+                <button type="button" id="pin-prev-btn" class="pinned-ghost-btn icon-only" aria-label="Önceki duyuru">${ICONS.chevLeft}</button>
+                <button type="button" id="pin-next-btn" class="pinned-ghost-btn icon-only" aria-label="Sonraki duyuru">${ICONS.chevRight}</button>
+              ` : ''}
+              ${isAdmin ? `
+                <button type="button" id="btn-add-new-pin" class="pinned-ghost-btn" title="Yeni duyuru ekle">+ Duyuru</button>
+              ` : ''}
             </div>
           </div>
-          ${isAdmin ? `
-            <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
-              <button type="button" id="btn-edit-pin" class="task-mini-btn" title="Duyuruyu düzenle">${ICONS.edit}</button>
-              <button type="button" id="btn-unpin" class="task-mini-btn del" title="Sabiti kaldır">${ICONS.x}</button>
+
+          <div id="pinned-track" class="pinned-track">
+            ${items.map((item, idx) => {
+              const tKey = item.type || 'duyuru';
+              const tLabel = PIN_TYPE_LABELS[tKey] || 'Duyuru';
+              return `
+                <div class="pinned-slide" data-slide-idx="${idx}">
+                  <div class="pinned-slide-body">
+                    <div class="pinned-type-row">
+                      <span class="pinned-type-tag ${escapeHtml(tKey)}">${escapeHtml(tLabel)}</span>
+                      <span class="pinned-meta">${escapeHtml(item.pinned_by || 'Yönetici')}${item.pinned_at ? ' · ' + fmtTime(item.pinned_at) : ''}</span>
+                    </div>
+                    <p class="pinned-text">${escapeHtml(item.text)}</p>
+                  </div>
+                  ${isAdmin ? `
+                    <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
+                      <button type="button" class="pinned-ghost-btn icon-only" data-edit-pin="${escapeHtml(item.id)}" title="Düzenle">${ICONS.edit}</button>
+                      <button type="button" class="pinned-ghost-btn icon-only" data-del-pin="${escapeHtml(item.id)}" title="Sil">${ICONS.x}</button>
+                    </div>
+                  ` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          ${multi ? `
+            <div class="pinned-dots" id="pinned-dots">
+              ${items.map((_, idx) => `<button type="button" class="pinned-dot ${idx === 0 ? 'active' : ''}" data-dot-idx="${idx}" aria-label="Duyuru ${idx + 1}"></button>`).join('')}
             </div>
           ` : ''}
         </div>
       `;
+
+      const track = document.getElementById('pinned-track');
+      let currentIdx = 0;
+
+      const updateActiveIndicators = (idx) => {
+        currentIdx = Math.max(0, Math.min(items.length - 1, idx));
+        const counter = document.getElementById('pinned-counter');
+        if (counter) counter.textContent = `${currentIdx + 1} / ${items.length} · Kaydır`;
+        slot.querySelectorAll('.pinned-dot').forEach((d, i) => d.classList.toggle('active', i === currentIdx));
+      };
+
+      const goToSlide = (idx) => {
+        const target = (idx + items.length) % items.length;
+        track.scrollTo({ left: target * track.clientWidth, behavior: 'smooth' });
+        updateActiveIndicators(target);
+      };
+
+      if (multi) {
+        let scrollTimer = null;
+        track.addEventListener('scroll', () => {
+          clearTimeout(scrollTimer);
+          scrollTimer = setTimeout(() => {
+            if (track.clientWidth > 0) {
+              const idx = Math.round(track.scrollLeft / track.clientWidth);
+              updateActiveIndicators(idx);
+            }
+          }, 50);
+        });
+        document.getElementById('pin-prev-btn').onclick = () => goToSlide(currentIdx - 1);
+        document.getElementById('pin-next-btn').onclick = () => goToSlide(currentIdx + 1);
+        slot.querySelectorAll('[data-dot-idx]').forEach(dot => {
+          dot.onclick = () => goToSlide(Number(dot.dataset.dotIdx));
+        });
+      }
+
       if (isAdmin) {
-        document.getElementById('btn-edit-pin').onclick = openPinModal;
-        document.getElementById('btn-unpin').onclick = () => clearPinnedNotice();
+        document.getElementById('btn-add-new-pin').onclick = () => openPinModal(null);
+        slot.querySelectorAll('[data-edit-pin]').forEach(btn => {
+          btn.onclick = () => openPinModal(btn.dataset.editPin);
+        });
+        slot.querySelectorAll('[data-del-pin]').forEach(btn => {
+          btn.onclick = () => deletePinnedNotice(btn.dataset.delPin);
+        });
       }
     } else if (isAdmin) {
       slot.innerHTML = `
         <button type="button" id="btn-add-pin" class="pinned-empty-bar">
           ${ICONS.pin}
-          <span>Panoya sabit duyuru ekle (tüm çalışanlar görür)</span>
+          <span>Panoya sabit duyuru ekle (birden fazla kaydırılabilir duyuru destekler)</span>
         </button>
       `;
-      document.getElementById('btn-add-pin').onclick = openPinModal;
+      document.getElementById('btn-add-pin').onclick = () => openPinModal(null);
     } else {
       slot.innerHTML = '';
     }
   }
 
-  function openPinModal() {
-    const notice = appState.settings.pinned_notice;
-    document.getElementById('pin-text-in').value = notice?.text || '';
-    document.getElementById('btn-clear-pin-modal').classList.toggle('hidden', !notice?.text);
+  function openPinModal(editId = null) {
+    const items = getPinnedItems();
+    const existing = editId ? items.find(i => i.id === editId) : null;
+    document.getElementById('modal-pin-title').textContent = existing ? 'Duyuruyu Düzenle' : 'Yeni Sabit Duyuru Ekle';
+    document.getElementById('pin-id-in').value = existing ? existing.id : '';
+    document.getElementById('pin-type-in').value = existing?.type || 'duyuru';
+    document.getElementById('pin-text-in').value = existing?.text || '';
+    document.getElementById('btn-clear-pin-modal').classList.toggle('hidden', !existing);
     openModal('modal-pin');
     document.getElementById('pin-text-in').focus();
   }
 
-  async function setPinnedNotice(text) {
+  async function savePinnedNotice({ id, type, text }) {
     if (!appState.currentUser?.is_admin) return;
     const clean = text.trim();
     if (!clean) return;
-    await saveSetting('pinned_notice', {
-      text: clean,
-      pinned_by: appState.currentUser.name,
-      pinned_at: new Date().toISOString()
-    });
+    const items = cloneData(getPinnedItems());
+    if (id) {
+      const target = items.find(i => i.id === id);
+      if (target) {
+        target.type = type || 'duyuru';
+        target.text = clean;
+        target.pinned_by = appState.currentUser.name;
+        target.pinned_at = new Date().toISOString();
+      }
+    } else {
+      items.unshift({
+        id: 'p-' + Date.now(),
+        type: type || 'duyuru',
+        text: clean,
+        pinned_by: appState.currentUser.name,
+        pinned_at: new Date().toISOString()
+      });
+    }
+    await saveSetting('pinned_notice', { items });
     renderPinnedBanner();
     showToast('Duyuru Sabitlendi', 'Tüm çalışanların panelinde görünüyor.', 'success');
   }
 
-  async function clearPinnedNotice() {
+  async function deletePinnedNotice(id) {
     if (!appState.currentUser?.is_admin) return;
-    await saveSetting('pinned_notice', null);
+    const items = getPinnedItems().filter(i => i.id !== id);
+    await saveSetting('pinned_notice', items.length ? { items } : null);
     renderPinnedBanner();
-    showToast('Sabit Kaldırıldı', 'Duyuru panodan kaldırıldı.');
+    showToast('Duyuru Silindi', 'Duyuru panodan kaldırıldı.');
   }
 
   // ============================================================
@@ -1228,9 +1360,79 @@
     renderChat(true);
   }
 
+  async function deleteChatMessage(msgId) {
+    const msg = appState.messages.find(m => m.id === msgId);
+    if (!msg || !appState.currentUser) return;
+    const isAdmin = !!appState.currentUser.is_admin;
+    const isMine = msg.sender_name === appState.currentUser.name;
+    if (!isAdmin && !isMine) return;
+
+    appState.messages = appState.messages.filter(m => m.id !== msgId);
+    if (appState.mode === 'cloud' && supabase) {
+      await supabase.from('zeyn_messages').delete().eq('id', msgId);
+    } else {
+      persistLocalData();
+    }
+    renderChat();
+    showToast('Mesaj Silindi', 'Sohbetten kaldırıldı.');
+  }
+
   // ============================================================
-  // ADMIN STAFF MANAGEMENT
+  // STAFF MANAGEMENT (Self Profile/PIN + Admin Edit/Add/Delete)
   // ============================================================
+  async function updateStaffMember(uid, patch) {
+    const target = appState.staff.find(u => u.id === uid);
+    if (!target || !appState.currentUser) return false;
+    const isSelf = appState.currentUser.id === uid;
+    const isAdmin = !!appState.currentUser.is_admin;
+    if (!isSelf && !isAdmin) return false;
+
+    const cleanPatch = {
+      name: (patch.name ?? target.name).trim() || target.name,
+      role_title: (patch.role_title ?? target.role_title).trim() || target.role_title,
+      avatar_color: patch.avatar_color || target.avatar_color || '#A85328'
+    };
+    if (patch.pin && /^[0-9]{4}$/.test(String(patch.pin))) {
+      cleanPatch.pin = String(patch.pin);
+    }
+    if (isAdmin && typeof patch.is_admin === 'boolean') {
+      const adminCount = appState.staff.filter(u => u.is_admin).length;
+      if (target.is_admin && !patch.is_admin && adminCount <= 1) {
+        showToast('İşlem Engellendi', 'Sistemde en az 1 Kafe Admini kalmalıdır.', 'danger');
+        return false;
+      }
+      cleanPatch.is_admin = patch.is_admin;
+    }
+
+    const oldName = target.name;
+    Object.assign(target, cleanPatch);
+    if (isSelf) {
+      appState.currentUser = target;
+    }
+
+    // Keep shift standard name synced if employee renamed themselves
+    if (oldName !== cleanPatch.name && appState.settings.shift_standard) {
+      const std = cloneData(appState.settings.shift_standard);
+      let changed = false;
+      if (std.personAName === oldName) { std.personAName = cleanPatch.name; changed = true; }
+      if (std.personBName === oldName) { std.personBName = cleanPatch.name; changed = true; }
+      if (changed) await saveSetting('shift_standard', std);
+    }
+
+    if (appState.mode === 'cloud' && supabase) {
+      const { error } = await supabase.from('zeyn_staff').update(cleanPatch).eq('id', uid);
+      if (error) {
+        showToast('Güncellenemedi', error.message, 'danger');
+        return false;
+      }
+    } else {
+      persistLocalData();
+    }
+
+    renderAll();
+    renderLoginStaff();
+    return true;
+  }
   async function addStaffMember({ name, role_title, pin, is_admin }) {
     if (!appState.currentUser?.is_admin) return;
     const color = AVATAR_COLORS[appState.staff.length % AVATAR_COLORS.length];
@@ -1456,12 +1658,14 @@
         lastDayKey = dayKey;
       }
       const mine = m.sender_name === me;
+      const canDel = mine || isAdmin;
       html += `
         <div class="msg-wrap ${mine ? 'mine' : 'other'}" data-msg-id="${m.id}">
           <div class="msg-head">
             <strong style="color:var(--text);">${escapeHtml(m.sender_name)}</strong>
             <span>${fmtTime(m.created_at)}</span>
             ${isAdmin ? `<button type="button" class="msg-pin-btn" data-pin-msg="${escapeHtml(m.content)}" title="Bu mesajı başa sabitle">${ICONS.pin}</button>` : ''}
+            ${canDel ? `<button type="button" class="msg-del-btn" data-del-msg="${m.id}" title="Mesajı sil">${ICONS.trash}</button>` : ''}
           </div>
           <div class="msg-bubble">${escapeHtml(m.content)}</div>
         </div>
@@ -1478,9 +1682,12 @@
       }
       if (isAdmin) {
         el.querySelectorAll('[data-pin-msg]').forEach(btn => {
-          btn.onclick = () => setPinnedNotice(btn.dataset.pinMsg);
+          btn.onclick = () => savePinnedNotice({ id: null, type: 'duyuru', text: btn.dataset.pinMsg });
         });
       }
+      el.querySelectorAll('[data-del-msg]').forEach(btn => {
+        btn.onclick = () => deleteChatMessage(btn.dataset.delMsg);
+      });
     });
 
     ['nav-chat-badge', 'dock-chat-badge'].forEach(id => {
@@ -1533,14 +1740,16 @@
       const isToday = dt.toDateString() === todayStr;
       const isSel = dt.toDateString() === selStr;
 
+      const tintCls = hasBi ? 'has-bi' : hasW1 ? 'has-w1' : hasW12 ? 'has-w12' : '';
+
       html += `
-        <button type="button" class="cal-cell ${isToday ? 'today' : ''} ${isSel ? 'selected' : ''}" data-day="${d}">
-          <span class="tabular" style="font-size:0.8rem; font-weight:800;">${d}</span>
+        <button type="button" class="cal-cell ${tintCls} ${isToday ? 'today' : ''} ${isSel ? 'selected' : ''}" data-day="${d}">
+          <span class="tabular" style="font-size:0.82rem; font-weight:800;">${d}</span>
           <div class="cal-dots">
-            <span class="cal-dot" style="background:var(--sage);"></span>
-            ${hasW12 ? '<span class="cal-dot" style="background:var(--brand);"></span>' : ''}
-            ${hasW1 ? '<span class="cal-dot" style="background:var(--amber);"></span>' : ''}
-            ${hasBi ? '<span class="cal-dot" style="background:var(--danger);"></span>' : ''}
+            <span class="cal-dot" style="background:var(--cal-daily);"></span>
+            ${hasW12 ? '<span class="cal-dot" style="background:var(--cal-weekly12);"></span>' : ''}
+            ${hasW1 ? '<span class="cal-dot" style="background:var(--cal-weekly1);"></span>' : ''}
+            ${hasBi ? '<span class="cal-dot" style="background:var(--cal-bimonthly);"></span>' : ''}
           </div>
         </button>
       `;
@@ -1583,16 +1792,59 @@
     }).join('');
   }
 
+  let mySelectedColor = '#A85328';
+  let editSelectedColor = '#A85328';
+
+  function renderColorSwatches(containerId, activeColor, onSelect) {
+    const el = document.getElementById(containerId);
+    if (!el) return;
+    el.innerHTML = AVATAR_COLORS.map(hex => `
+      <button type="button" class="swatch-btn ${hex.toLowerCase() === String(activeColor || '').toLowerCase() ? 'selected' : ''}"
+        style="background:${hex};" data-color="${hex}" aria-label="Renk ${hex}"></button>
+    `).join('');
+    el.querySelectorAll('[data-color]').forEach(btn => {
+      btn.onclick = () => {
+        onSelect(btn.dataset.color);
+        renderColorSwatches(containerId, btn.dataset.color, onSelect);
+      };
+    });
+  }
+
+  function openEditUserModal(uid) {
+    if (!appState.currentUser?.is_admin) return;
+    const u = appState.staff.find(s => s.id === uid);
+    if (!u) return;
+    document.getElementById('edit-user-id').value = u.id;
+    document.getElementById('edit-user-name').value = u.name;
+    document.getElementById('edit-user-role').value = u.role_title;
+    document.getElementById('edit-user-pin').value = u.pin;
+    document.getElementById('edit-user-admin').checked = !!u.is_admin;
+    editSelectedColor = u.avatar_color || AVATAR_COLORS[0];
+    renderColorSwatches('edit-user-swatches', editSelectedColor, (c) => { editSelectedColor = c; });
+    openModal('modal-edit-user');
+    document.getElementById('edit-user-name').focus();
+  }
+
   function renderTeam() {
     const isAdmin = !!appState.currentUser?.is_admin;
     document.getElementById('team-subtitle').textContent = isAdmin
-      ? 'Kafe Admini olarak yeni çalışan ekleyebilir veya silebilirsiniz.'
+      ? 'Kafe Admini olarak çalışan ekleyebilir, bilgilerini düzenleyebilir veya silebilirsiniz.'
       : `${appState.staff.length} kayıtlı çalışan`;
 
     document.getElementById('btn-open-add-user').classList.toggle('hidden', !isAdmin);
     document.getElementById('admin-cloud-card').classList.toggle('hidden', !isAdmin);
     document.getElementById('admin-ops-card').classList.toggle('hidden', !isAdmin);
     document.getElementById('non-admin-notice').classList.toggle('hidden', isAdmin);
+
+    // Populate self profile & PIN settings card (available to everyone!)
+    if (appState.currentUser) {
+      document.getElementById('my-name-in').value = appState.currentUser.name || '';
+      document.getElementById('my-role-in').value = appState.currentUser.role_title || '';
+      document.getElementById('my-old-pin-in').value = '';
+      document.getElementById('my-new-pin-in').value = '';
+      mySelectedColor = appState.currentUser.avatar_color || AVATAR_COLORS[0];
+      renderColorSwatches('my-color-swatches', mySelectedColor, (c) => { mySelectedColor = c; });
+    }
 
     if (isAdmin) {
       const creds = getCloudCredentials();
@@ -1615,12 +1867,18 @@
             </div>
           </div>
         </div>
-        ${isAdmin && u.id !== appState.currentUser.id ? `
-          <button type="button" class="btn-danger-soft" data-del-user="${u.id}">Sil</button>
+        ${isAdmin ? `
+          <div style="display:flex; align-items:center; gap:5px; flex-shrink:0;">
+            <button type="button" class="btn-secondary" style="padding:6px 9px;" data-edit-user="${u.id}" title="Kullanıcıyı düzenle">${ICONS.edit}</button>
+            ${u.id !== appState.currentUser.id ? `<button type="button" class="btn-danger-soft" data-del-user="${u.id}">Sil</button>` : ''}
+          </div>
         ` : ''}
       </div>
     `).join('');
 
+    listEl.querySelectorAll('[data-edit-user]').forEach(btn => {
+      btn.onclick = () => openEditUserModal(btn.dataset.editUser);
+    });
     listEl.querySelectorAll('[data-del-user]').forEach(btn => {
       btn.onclick = () => deleteStaffMember(btn.dataset.delUser);
     });
@@ -1768,13 +2026,63 @@
       closeModal('modal-user');
     };
 
+    document.getElementById('form-edit-user').onsubmit = async (e) => {
+      e.preventDefault();
+      const uid = document.getElementById('edit-user-id').value;
+      const ok = await updateStaffMember(uid, {
+        name: document.getElementById('edit-user-name').value,
+        role_title: document.getElementById('edit-user-role').value,
+        pin: document.getElementById('edit-user-pin').value,
+        avatar_color: editSelectedColor,
+        is_admin: document.getElementById('edit-user-admin').checked
+      });
+      if (ok) {
+        closeModal('modal-edit-user');
+        showToast('Kullanıcı Güncellendi', 'Değişiklikler canlı olarak kaydedildi.', 'success');
+      }
+    };
+
+    document.getElementById('form-my-profile').onsubmit = async (e) => {
+      e.preventDefault();
+      if (!appState.currentUser) return;
+      const oldPin = document.getElementById('my-old-pin-in').value.trim();
+      const newPin = document.getElementById('my-new-pin-in').value.trim();
+      const patch = {
+        name: document.getElementById('my-name-in').value,
+        role_title: document.getElementById('my-role-in').value,
+        avatar_color: mySelectedColor
+      };
+      if (newPin) {
+        if (!/^[0-9]{4}$/.test(newPin)) {
+          showToast('Geçersiz PIN', 'Yeni şifre 4 rakamdan oluşmalıdır.', 'danger');
+          return;
+        }
+        if (String(oldPin) !== String(appState.currentUser.pin)) {
+          showToast('Hatalı Mevcut PIN', 'Şifre değiştirmek için mevcut 4 haneli PIN kodunuzu doğru girin.', 'danger');
+          return;
+        }
+        patch.pin = newPin;
+      }
+      const ok = await updateStaffMember(appState.currentUser.id, patch);
+      if (ok) {
+        document.getElementById('my-old-pin-in').value = '';
+        document.getElementById('my-new-pin-in').value = '';
+        showToast('Profil Güncellendi', newPin ? 'Bilgileriniz ve PIN kodunuz güncellendi.' : 'Profil bilgileriniz kaydedildi.', 'success');
+      }
+    };
+
     document.getElementById('form-pin').onsubmit = async (e) => {
       e.preventDefault();
-      await setPinnedNotice(document.getElementById('pin-text-in').value);
+      await savePinnedNotice({
+        id: document.getElementById('pin-id-in').value || null,
+        type: document.getElementById('pin-type-in').value,
+        text: document.getElementById('pin-text-in').value
+      });
       closeModal('modal-pin');
     };
     document.getElementById('btn-clear-pin-modal').onclick = async () => {
-      await clearPinnedNotice();
+      const id = document.getElementById('pin-id-in').value;
+      if (id) await deletePinnedNotice(id);
       closeModal('modal-pin');
     };
 
