@@ -764,6 +764,8 @@
   function applyTheme(theme) {
     document.documentElement.setAttribute('data-theme', theme);
     safeSet(LS_THEME_KEY, theme);
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.setAttribute('content', theme === 'dark' ? '#1C1714' : '#FCFBF8');
     const svg = theme === 'dark' ? ICONS.sun : ICONS.moon;
     document.getElementById('btn-theme').innerHTML = svg;
     document.getElementById('login-theme-btn').innerHTML = svg;

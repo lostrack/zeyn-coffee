@@ -167,7 +167,7 @@ svg.ic-lg { width: 19px; height: 19px; }
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px 14px;
+  padding: calc(20px + env(safe-area-inset-top, 0px)) 14px calc(20px + env(safe-area-inset-bottom, 0px));
   background:
     radial-gradient(circle at 12% 14%, var(--brand-soft), transparent 44%),
     radial-gradient(circle at 88% 86%, var(--sage-soft), transparent 44%),
@@ -348,7 +348,7 @@ svg.ic-lg { width: 19px; height: 19px; }
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  padding-bottom: 78px;
+  padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px));
 }
 
 .topbar {
@@ -357,6 +357,7 @@ svg.ic-lg { width: 19px; height: 19px; }
   z-index: 30;
   background: var(--bg-elevated);
   border-bottom: 1px solid var(--border);
+  padding-top: env(safe-area-inset-top, 0px);
 }
 
 .topbar-inner {
@@ -1443,8 +1444,8 @@ svg.ic-lg { width: 19px; height: 19px; }
 }
 
 .chat-full {
-  height: calc(100dvh - 154px);
-  min-height: 360px;
+  height: calc(100dvh - 156px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  min-height: 340px;
 }
 
 .chat-header {
@@ -1794,7 +1795,7 @@ svg.ic-lg { width: 19px; height: 19px; }
 
 .toast-stack {
   position: fixed;
-  top: 72px;
+  top: calc(74px + env(safe-area-inset-top, 0px));
   right: 14px;
   z-index: 70;
   display: flex;
