@@ -179,17 +179,17 @@
   }
 
   function createDefaultShiftStandard() {
-    // Week A: A = 4.5 gün (9 half-shifts), B = 2.5 gün (5 half-shifts)
+    // Pazartesi yarım (Sabah A / Akşam B), Salı A, Çarşamba B, Perşembe B, Cuma A, Cumartesi B, Pazar B
+    // Hafta A: A = 2.5 gün, B = 4.5 gün | Hafta B (tam tersi): A = 4.5 gün, B = 2.5 gün
     const weekA = [
-      { am: 'A', pm: 'A' }, // Pzt: A tam (1.0)
-      { am: 'A', pm: 'A' }, // Sal: A tam (1.0)
-      { am: 'A', pm: 'B' }, // Çar: Sabah A / Akşam B (0.5 / 0.5)
-      { am: 'B', pm: 'B' }, // Per: B tam (1.0)
-      { am: 'B', pm: 'B' }, // Cum: B tam (1.0)
-      { am: 'A', pm: 'A' }, // Cmt: A tam (1.0)
-      { am: 'A', pm: 'A' }  // Paz: A tam (1.0)
+      { am: 'A', pm: 'B' }, // Pzt: Yarım (0.5 A, 0.5 B)
+      { am: 'A', pm: 'A' }, // Sal: A (1.0)
+      { am: 'B', pm: 'B' }, // Çar: B (1.0)
+      { am: 'B', pm: 'B' }, // Per: B (1.0)
+      { am: 'A', pm: 'A' }, // Cum: A (1.0)
+      { am: 'B', pm: 'B' }, // Cmt: B (1.0)
+      { am: 'B', pm: 'B' }  // Paz: B (1.0)
     ];
-    // Week B: rotated -> A = 2.5 gün, B = 4.5 gün
     const weekB = weekA.map(d => ({
       am: d.am === 'A' ? 'B' : d.am === 'B' ? 'A' : null,
       pm: d.pm === 'A' ? 'B' : d.pm === 'B' ? 'A' : null
@@ -462,16 +462,10 @@
         const { data } = await supabase.from('zeyn_tasks').select('*').order('created_at', { ascending: true });
         if (data) { appState.tasks = data; renderAll(); }
       })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'zeyn_completions' }, async (payload) => {
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'zeyn_completions' }, async () => {
+        // Silent live sync for tasks — NO notification or sound when tasks are completed
         const { data } = await supabase.from('zeyn_completions').select('*');
         if (data) { appState.completions = data; renderAll(); }
-        if (payload.eventType === 'INSERT' && payload.new?.completed_by !== appState.currentUser?.name) {
-          const t = appState.tasks.find(x => x.id === payload.new.task_id);
-          if (t) {
-            playTone('check');
-            showToast(payload.new.completed_by, `"${t.title}" tamamlandı`, 'success');
-          }
-        }
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'zeyn_messages' }, (payload) => {
         if (payload.eventType === 'INSERT') {
@@ -550,12 +544,173 @@
   }
 
   // ============================================================
-  // NOTIFICATIONS & TOASTS
+  // PWA INSTALL + TRUE CLOSED-APP BACKGROUND WEB PUSH
   // ============================================================
+  let deferredInstallPrompt = null;
+  let swRegistration = null;
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    updateInstallButtonState();
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    updateInstallButtonState();
+    showToast('Uygulama Yüklendi', 'Zeyn Coffee ana ekranınıza eklendi.', 'success');
+  });
+
+  function isStandalonePWA() {
+    return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  }
+
+  function updateInstallButtonState() {
+    const btn = document.getElementById('btn-install-app');
+    if (!btn) return;
+    const span = btn.querySelector('span');
+    if (isStandalonePWA()) {
+      if (span) span.textContent = 'Uygulama Ana Ekrana Yüklü';
+    } else if (deferredInstallPrompt) {
+      if (span) span.textContent = 'Ana Ekrana Uygulama Olarak Yükle';
+    } else {
+      if (span) span.textContent = 'Ana Ekrana Nasıl Yüklenir?';
+    }
+  }
+
+  async function handleInstallClick() {
+    if (isStandalonePWA()) {
+      showToast('Zaten Yüklü', 'Zeyn Coffee şu an uygulama modunda çalışıyor.', 'success');
+      return;
+    }
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      try { await deferredInstallPrompt.userChoice; } catch {}
+      deferredInstallPrompt = null;
+      updateInstallButtonState();
+      return;
+    }
+    openModal('modal-install');
+  }
+
+  function urlBase64ToUint8Array(base64String) {
+    const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+    const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+    const rawData = atob(base64);
+    const out = new Uint8Array(rawData.length);
+    for (let i = 0; i < rawData.length; ++i) out[i] = rawData.charCodeAt(i);
+    return out;
+  }
+
+  function arrayBufferToBase64(buf) {
+    const bytes = new Uint8Array(buf);
+    let bin = '';
+    for (let i = 0; i < bytes.byteLength; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+
+  async function updatePushStatePill() {
+    const pill = document.getElementById('push-state-pill');
+    if (!pill) return;
+    if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) {
+      pill.textContent = 'Ana ekrandan açın';
+      pill.className = 'freq-badge weekly1';
+      return;
+    }
+    if (Notification.permission === 'denied') {
+      pill.textContent = 'İzin Kapalı';
+      pill.className = 'freq-badge bimonthly';
+      return;
+    }
+    try {
+      const reg = swRegistration || await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.getSubscription();
+      if (sub && Notification.permission === 'granted') {
+        pill.textContent = 'Kapalıyken Aktif';
+        pill.className = 'freq-badge daily';
+        return;
+      }
+    } catch {}
+    pill.textContent = 'Kapalı';
+    pill.className = 'freq-badge';
+  }
+
+  async function subscribeBackgroundPush(silent = false) {
+    if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) {
+      if (!silent) {
+        openModal('modal-install');
+        showToast('Ana Ekrana Ekleyin', 'iPhone\'da arka plan bildirimi için önce Ana Ekrana Ekle yapıp oradan açmalısınız.', 'info');
+      }
+      return false;
+    }
+
+    const perm = Notification.permission === 'granted'
+      ? 'granted'
+      : (silent ? 'default' : await Notification.requestPermission());
+
+    if (perm !== 'granted') {
+      if (!silent) showToast('Bildirim İzni Verilmedi', 'Telefon tarayıcı ayarlarından bildirim izni açabilirsiniz.', 'danger');
+      updatePushStatePill();
+      return false;
+    }
+
+    const vapidKey = window.ZEYN_CONFIG?.VAPID_PUBLIC_KEY;
+    if (!vapidKey) {
+      updatePushStatePill();
+      return false;
+    }
+
+    try {
+      const reg = swRegistration || await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(vapidKey)
+        });
+      }
+      const p256dh = sub.getKey('p256dh') ? arrayBufferToBase64(sub.getKey('p256dh')) : '';
+      const auth = sub.getKey('auth') ? arrayBufferToBase64(sub.getKey('auth')) : '';
+      if (appState.mode === 'cloud' && supabase && sub.endpoint && p256dh && auth) {
+        await supabase.from('zeyn_push_subscriptions').upsert({
+          endpoint: sub.endpoint,
+          p256dh,
+          auth,
+          user_name: appState.currentUser?.name || 'Ekip',
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'endpoint' });
+      }
+      updatePushStatePill();
+      if (!silent) {
+        showToast('Arka Plan Bildirimi Aktif', 'Uygulama kapalıyken bile yeni mesaj ve duyurular gelecek.', 'success');
+      }
+      return true;
+    } catch (err) {
+      console.error('Push subscription error:', err);
+      if (!silent) showToast('Bildirim Kurulamadı', 'Ana ekrana yükleyip tekrar deneyin.', 'danger');
+      updatePushStatePill();
+      return false;
+    }
+  }
+
+  async function triggerBackgroundPush(title, body) {
+    if (appState.mode !== 'cloud' || !supabase) return;
+    try {
+      await supabase.functions.invoke('send-push', {
+        body: {
+          title,
+          body,
+          excludeUser: appState.currentUser?.name || '',
+          url: window.location.origin + window.location.pathname
+        }
+      });
+    } catch {}
+  }
+
   function sendBrowserNotification(title, body) {
     if (!appState.notificationsEnabled) return;
     if ('Notification' in window && Notification.permission === 'granted') {
-      try { new Notification(title, { body, icon: './icon.svg' }); } catch {}
+      try { new Notification(title, { body, icon: './icon-192.png' }); } catch {}
     }
   }
 
@@ -881,6 +1036,7 @@
     await saveSetting('pinned_notice', { items });
     renderPinnedBanner();
     showToast('Duyuru Sabitlendi', 'Tüm çalışanların panelinde görünüyor.', 'success');
+    triggerBackgroundPush('Zeyn Coffee · Sabit Duyuru', clean);
   }
 
   async function deletePinnedNotice(id) {
@@ -968,12 +1124,13 @@
   function renderShiftSchedule() {
     const root = document.getElementById('shift-card-root');
     if (!root) return;
-    const isAdmin = !!appState.currentUser?.is_admin;
+    // Everyone can edit shifts & standard!
+    const canEditShift = !!appState.currentUser;
     const std = getShiftStandard();
 
     const monday = getViewedWeekMonday();
     const weekData = getActiveWeekShift(monday);
-    const editingStandard = isAdmin && appState.shiftEditStandard;
+    const editingStandard = canEditShift && appState.shiftEditStandard;
 
     const displayedDays = editingStandard
       ? (appState.shiftStandardTab === 'A' ? std.weekA : std.weekB)
@@ -1011,16 +1168,17 @@
             <button type="button" class="shift-nav-btn" id="shift-prev" title="Önceki hafta">${ICONS.chevLeft}</button>
             <button type="button" class="shift-nav-btn ${appState.shiftWeekOffset === 0 ? 'active' : ''}" id="shift-now">Bu Hafta</button>
             <button type="button" class="shift-nav-btn" id="shift-next" title="Gelecek hafta">${ICONS.chevRight}</button>
-            ${isAdmin && weekData.isOverride ? `
+            ${canEditShift && weekData.isOverride ? `
               <button type="button" class="shift-nav-btn" id="shift-reset-week" title="Bu haftayı genel standarta döndür">${ICONS.rotate}<span>Standart</span></button>
             ` : ''}
           ` : `
             <button type="button" class="shift-nav-btn ${appState.shiftStandardTab === 'A' ? 'active' : ''}" id="std-tab-a">Hafta A</button>
             <button type="button" class="shift-nav-btn ${appState.shiftStandardTab === 'B' ? 'active' : ''}" id="std-tab-b">Hafta B</button>
+            <button type="button" class="shift-nav-btn" id="std-preset" title="Pzt yarım, Sal A, Çar-Per B, Cum A, Cmt-Paz B şablonunu yükle">${ICONS.rotate}<span>2.5/4.5 Şablon</span></button>
             <button type="button" class="shift-nav-btn" id="std-mirror" title="Hafta A'yı ters çevirip Hafta B'ye uygula">${ICONS.swap}<span>A/B Eşitle</span></button>
           `}
-          ${isAdmin ? `
-            <button type="button" class="shift-nav-btn ${editingStandard ? 'active' : ''}" id="shift-toggle-std" title="Genel 4.5 / 2.5 standardını düzenle">
+          ${canEditShift ? `
+            <button type="button" class="shift-nav-btn ${editingStandard ? 'active' : ''}" id="shift-toggle-std" title="Genel 2.5 / 4.5 standardını düzenle">
               ${ICONS.sliders}
               <span>${editingStandard ? 'Tamam' : 'Standart'}</span>
             </button>
@@ -1068,12 +1226,12 @@
                 ${!editingStandard ? `<div class="shift-day-num tabular">${dt.getDate()}</div>` : ''}
               </div>
               <div class="shift-oval">
-                <button type="button" class="shift-half am ${day.am ? '' : 'empty'} ${isAdmin ? 'editable' : ''}"
+                <button type="button" class="shift-half am ${day.am ? '' : 'empty'} editable"
                   data-day-idx="${idx}" data-slot="am" title="${escapeHtml(amTitle)}"
                   style="${amBg ? `background:${escapeHtml(amBg)};` : ''}">
                   ${amTxt}
                 </button>
-                <button type="button" class="shift-half pm ${day.pm ? '' : 'empty'} ${isAdmin ? 'editable' : ''}"
+                <button type="button" class="shift-half pm ${day.pm ? '' : 'empty'} editable"
                   data-day-idx="${idx}" data-slot="pm" title="${escapeHtml(pmTitle)}"
                   style="${pmBg ? `background:${escapeHtml(pmBg)};` : ''}">
                   ${pmTxt}
@@ -1107,11 +1265,11 @@
               </select>
             </label>
           </div>
-          <span style="color:var(--text-muted); font-size:0.72rem;">Standart döngü: 4.5 gün / 2.5 gün</span>
+          <span style="color:var(--text-muted); font-size:0.72rem;">Standart döngü: 2.5 gün / 4.5 gün</span>
         </div>
       ` : `
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:0.71rem; color:var(--text-soft);">
-          <span>${isAdmin ? 'Bu haftaya özel değiştirmek için sabah/akşam yarılarına dokunun' : 'Dönüşümlü 4.5 / 2.5 gün vardiya düzeni'}</span>
+          <span>Bu haftaya özel değiştirmek için sabah/akşam yarılarına dokunun</span>
           <span class="tabular" style="font-weight:700;">${weekData.isOverride ? 'Özel Hafta' : `Standart ${weekData.pattern}`}</span>
         </div>
       `}
@@ -1133,6 +1291,17 @@
     } else {
       document.getElementById('std-tab-a').onclick = () => { appState.shiftStandardTab = 'A'; renderShiftSchedule(); };
       document.getElementById('std-tab-b').onclick = () => { appState.shiftStandardTab = 'B'; renderShiftSchedule(); };
+      document.getElementById('std-preset').onclick = async () => {
+        const cur = getShiftStandard();
+        const fresh = createDefaultShiftStandard();
+        fresh.personAName = cur.personAName;
+        fresh.personBName = cur.personBName;
+        fresh.colorA = cur.colorA;
+        fresh.colorB = cur.colorB;
+        await saveSetting('shift_standard', fresh);
+        renderShiftSchedule();
+        showToast('Şablon Uygulandı', 'Pzt yarım · 2.5 / 4.5 gün döngüsü kaydedildi.', 'success');
+      };
       document.getElementById('std-mirror').onclick = async () => {
         const nextStd = cloneData(getShiftStandard());
         nextStd.weekB = nextStd.weekA.map(d => ({
@@ -1167,19 +1336,11 @@
       };
     }
 
-    // Half-oval click handlers
+    // Half-oval click handlers (Everyone can edit!)
     root.querySelectorAll('.shift-half').forEach(btn => {
       btn.onclick = async () => {
         const idx = Number(btn.dataset.dayIdx);
-        const slot = btn.dataset.slot; // 'am' | 'pm'
-        if (!isAdmin) {
-          const d = displayedDays[idx];
-          const amName = d.am === 'A' ? std.personAName : d.am === 'B' ? std.personBName : 'Boş';
-          const pmName = d.pm === 'A' ? std.personAName : d.pm === 'B' ? std.personBName : 'Boş';
-          showToast(DAY_FULL[idx], `Sabah: ${amName} · Akşam: ${pmName}`);
-          return;
-        }
-
+        const slot = btn.dataset.slot;
         const cycle = (val) => (val === 'A' ? 'B' : val === 'B' ? null : 'A');
         playTone('check');
 
@@ -1189,7 +1350,6 @@
           targetArr[idx][slot] = cycle(targetArr[idx][slot]);
           await saveSetting('shift_standard', nextStd);
         } else {
-          // Per-week override — general standard stays untouched!
           const daysCopy = cloneData(weekData.days);
           daysCopy[idx][slot] = cycle(daysCopy[idx][slot]);
           await saveSetting(weekData.overrideKey, { days: daysCopy });
@@ -1358,6 +1518,7 @@
       persistLocalData();
     }
     renderChat(true);
+    triggerBackgroundPush(`Zeyn Coffee · ${msg.sender_name}`, msg.content);
   }
 
   async function deleteChatMessage(msgId) {
@@ -1956,28 +2117,22 @@
     document.getElementById('btn-notif').onclick = async () => {
       appState.notificationsEnabled = !appState.notificationsEnabled;
       updateNotifIcon();
-      if (appState.notificationsEnabled && 'Notification' in window && Notification.permission === 'default') {
-        await Notification.requestPermission();
+      if (appState.notificationsEnabled) {
+        await subscribeBackgroundPush(false);
+      } else {
+        showToast('Bildirimler Sessiz', 'Uygulama içi uyarı sesi kapatıldı.');
       }
-      showToast(
-        appState.notificationsEnabled ? 'Bildirimler Açık' : 'Bildirimler Sessiz',
-        appState.notificationsEnabled ? 'Canlı mesaj ve görev uyarıları aktif.' : 'Bildirim sesi ve uyarılar kapatıldı.'
-      );
     };
 
     document.getElementById('btn-enable-push').onclick = async () => {
-      if (!('Notification' in window)) {
-        showToast('Bilgi', 'Bu tarayıcı masaüstü bildirimini desteklemiyor.');
-        return;
-      }
-      const perm = await Notification.requestPermission();
-      if (perm === 'granted') {
-        sendBrowserNotification('Zeyn Coffee', 'Canlı ekip bildirimleri başarıyla açıldı.');
-        showToast('Bildirimler Aktif', 'Yeni mesajlar ekran bildirimi olarak düşecek.', 'success');
-      } else {
-        showToast('İzin Verilmedi', 'Tarayıcı ayarlarından bildirim izni verebilirsiniz.', 'danger');
-      }
+      await subscribeBackgroundPush(false);
     };
+
+    document.getElementById('btn-subscribe-push').onclick = async () => {
+      await subscribeBackgroundPush(false);
+    };
+
+    document.getElementById('btn-install-app').onclick = handleInstallClick;
 
     document.getElementById('task-search').oninput = (e) => {
       appState.search = e.target.value;
@@ -2187,8 +2342,12 @@
     }
 
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+      navigator.serviceWorker.register('./sw.js').then((reg) => {
+        swRegistration = reg;
+        updatePushStatePill();
+      }).catch(() => {});
     }
+    updateInstallButtonState();
 
     await initBackend();
     const liveUser = appState.staff.find(u => u.id === safeGet(LS_SESSION_KEY));
@@ -2200,6 +2359,10 @@
     } else {
       renderAll();
     }
+    if (appState.currentUser && 'Notification' in window && Notification.permission === 'granted') {
+      subscribeBackgroundPush(true);
+    }
+    updatePushStatePill();
   }
 
   if (document.readyState === 'loading') {

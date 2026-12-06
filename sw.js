@@ -1,5 +1,16 @@
-const CACHE_NAME = 'zeyn-coffee-v5';
-const ASSETS = ['./', './index.html', './styles.css', './app.js', './config.js', './manifest.json', './icon.svg'];
+const CACHE_NAME = 'zeyn-coffee-v6';
+const ASSETS = [
+  './',
+  './index.html',
+  './styles.css',
+  './app.js',
+  './config.js',
+  './manifest.json',
+  './icon.svg',
+  './icon-192.png',
+  './icon-512.png',
+  './apple-touch-icon.png'
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -24,12 +35,48 @@ self.addEventListener('fetch', (event) => {
   );
 });
 
+// True Background Web Push (works even when app is closed & screen locked)
+self.addEventListener('push', (event) => {
+  let data = {
+    title: 'Zeyn Coffee',
+    body: 'Yeni bir mesaj veya duyuru var.',
+    url: './'
+  };
+  try {
+    if (event.data) {
+      const parsed = event.data.json();
+      if (parsed && typeof parsed === 'object') {
+        data = Object.assign(data, parsed);
+      }
+    }
+  } catch {
+    try {
+      if (event.data) data.body = event.data.text();
+    } catch {}
+  }
+
+  event.waitUntil(
+    self.registration.showNotification(data.title || 'Zeyn Coffee', {
+      body: data.body || '',
+      icon: './icon-192.png',
+      badge: './icon-192.png',
+      vibrate: [140, 60, 140],
+      renotify: true,
+      tag: 'zeyn-coffee-alert',
+      data: { url: data.url || './' }
+    })
+  );
+});
+
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
+  const targetUrl = (event.notification.data && event.notification.data.url) || './';
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
-      if (clients.length > 0) return clients[0].focus();
-      return self.clients.openWindow('./');
+      for (const c of clients) {
+        if ('focus' in c) return c.focus();
+      }
+      return self.clients.openWindow(targetUrl);
     })
   );
 });
