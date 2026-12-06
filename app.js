@@ -1,5 +1,5 @@
 // ============================================================
-// ZEYN COFFEE — Live Realtime App Engine (Universal Mobile + Cloud)
+// ZEYN COFFEE — Live Realtime Operations, Shifts & Chat Engine
 // ============================================================
 (function () {
   function cloneData(obj) {
@@ -18,6 +18,7 @@
     try { localStorage.removeItem(key); } catch {}
   }
 
+  // Native Web Animations API with tactile spring easing (zero CDN dependency)
   function spring(el, keyframes, opts = {}) {
     if (!el || typeof el.animate !== 'function') return;
     try {
@@ -41,1273 +42,1861 @@
         }
       }
       el.animate(kf, {
-        duration: Math.round((opts.duration || 0.3) * 1000),
-        easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)',
-        fill: 'none'
+        duration: Math.round((opts.duration || 0.32) * 1000),
+        delay: Math.round((opts.delay || 0) * 1000),
+        easing: opts.easing || 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+        fill: opts.delay ? 'backwards' : 'none'
       });
     } catch {}
   }
 
-// ============================================================
-// CONSTANTS & SEED DATA (All 26 Zeyn Coffee Tasks)
-// ============================================================
-const LS_DATA_KEY = 'zeyn_coffee_data_v1';
-const LS_CLOUD_KEY = 'zeyn_coffee_cloud_v1';
-const LS_SESSION_KEY = 'zeyn_coffee_session_v1';
-const LS_THEME_KEY = 'zeyn_coffee_theme_v1';
-
-const CATEGORIES = {
-  coffee: { id: 'coffee', icon: '☕', name: 'Kahve, Çay & Tost Alanı' },
-  kitchen: { id: 'kitchen', icon: '🍽️', name: 'Mutfak, Bar, Tezgah & Soğutucular' },
-  garden: { id: 'garden', icon: '🌿', name: 'Bahçe, Masa & Ortak Alanlar' }
-};
-
-const FREQ_META = {
-  daily: { label: 'Günlük', cls: 'daily' },
-  weekly12: { label: 'Haftada 1–2', cls: 'weekly12' },
-  weekly1: { label: 'Haftada 1', cls: 'weekly1' },
-  bimonthly: { label: '2 Ayda 1', cls: 'bimonthly' },
-  custom: { label: 'Ek Görev', cls: '' }
-};
-
-const AVATAR_COLORS = ['#A85D2F', '#2D6A4F', '#7C5A3C', '#4A5D6E', '#8F4F5A', '#5E6B3C'];
-
-const DEFAULT_STAFF = [
-  { id: 'u-admin', name: 'Zeyn Admin', role_title: 'Kafe Yöneticisi', is_admin: true, pin: '1234', avatar_color: '#A85D2F' },
-  { id: 'u-selin', name: 'Selin', role_title: 'Baş Barista', is_admin: false, pin: '1111', avatar_color: '#2D6A4F' },
-  { id: 'u-mert', name: 'Mert', role_title: 'Servis & Bar', is_admin: false, pin: '2222', avatar_color: '#7C5A3C' },
-  { id: 'u-can', name: 'Can', role_title: 'Mutfak', is_admin: false, pin: '3333', avatar_color: '#4A5D6E' }
-];
-
-const DEFAULT_TASKS = [
-  // ☕ Kahve, Çay & Tost Alanı
-  { id: 't1', category: 'coffee', title: 'Espresso makine parçaları', description: 'Her gün yıkanacak.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
-  { id: 't2', category: 'coffee', title: 'Espresso posa kutusu', description: 'Haftada 1–2 kez yıkanacak.', frequency: 'weekly12', urgent: false, created_by: 'Zeyn Admin' },
-  { id: 't3', category: 'coffee', title: "Süt pitcher'ları", description: 'Yıkanacak ve altları silinecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
-  { id: 't4', category: 'coffee', title: 'Çay ocağı', description: 'Her gün yıkanacak.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
-  { id: 't5', category: 'coffee', title: 'Çay demlikleri', description: 'İçinde çay posası bırakılmayacak ve haftada 1 kez kaynar/temiz suyla yıkanacak.', frequency: 'weekly1', urgent: false, created_by: 'Zeyn Admin' },
-  { id: 't6', category: 'coffee', title: 'Filtre kahve tepsileri', description: 'Filtre kahve altındaki tepsiler yıkanacak.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
-  { id: 't7', category: 'coffee', title: 'Türk kahvesi cezveleri', description: 'Yıkanacak ve altları silinecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
-  { id: 't8', category: 'coffee', title: 'Makine tozları', description: 'Kullanılan makinelerin (filtre kahve makinesi, küçük espresso makinesi, değirmen) tozları alınacak.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
-  { id: 't9', category: 'coffee', title: 'Tost alanı', description: 'Temizlenecek, ekmek kırıntısı bırakılmayacak; tosta kullanılan aletler her kullanımda temizlenecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
-
-  // 🍽️ Mutfak, Bar, Tezgah & Soğutucular
-  { id: 't10', category: 'kitchen', title: 'Bar (iç ve dış)', description: 'Her gün süpürülüp silinecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
-  { id: 't11', category: 'kitchen', title: 'Tezgahlar', description: 'Tüm tezgahlar silinecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
-  { id: 't12', category: 'kitchen', title: 'Tatlı dolabı', description: 'Üstü silinecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
-  { id: 't13', category: 'kitchen', title: 'Mini buzdolapları', description: 'İç ve dış yüzeyleri silinecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
-  { id: 't14', category: 'kitchen', title: 'Bulaşık makinesi', description: 'Suyu her gün yenilenecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
-  { id: 't15', category: 'kitchen', title: 'Mutfak lavabosu', description: 'İçi haftada 1–2 kez domestoslanacak.', frequency: 'weekly12', urgent: false, created_by: 'Zeyn Admin' },
-  { id: 't16', category: 'kitchen', title: 'Sunum tepsileri', description: 'Silinecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
-  { id: 't17', category: 'kitchen', title: '"Monin" yazılı mop ve çevresi', description: 'Servis bırakılan mop ve çevresi silinecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
-  { id: 't18', category: 'kitchen', title: 'Fare zehri uygulaması', description: '2 ayda bir atılacak ve kontrol edilecek.', frequency: 'bimonthly', urgent: true, created_by: 'Zeyn Admin' },
-
-  // 🌿 Bahçe, Masa & Ortak Alanlar
-  { id: 't19', category: 'garden', title: 'Bahçe', description: 'Her gün silinecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
-  { id: 't20', category: 'garden', title: 'Bahçe çöp kovaları', description: 'Her gün silinecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
-  { id: 't21', category: 'garden', title: 'Bahçedeki bar masaları', description: 'Her gün silinecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
-  { id: 't22', category: 'garden', title: 'Bahçedeki iç cam pervazları', description: 'Her gün silinecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
-  { id: 't23', category: 'garden', title: 'Masa üstlerindeki QR standlar', description: 'Her gün silinecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
-  { id: 't24', category: 'garden', title: 'Merdivenler', description: 'Her gün süpürülüp silinecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
-  { id: 't25', category: 'garden', title: 'Köşe taraftaki branda', description: 'İçi su ile doluysa boşaltılacak.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
-  { id: 't26', category: 'garden', title: 'Örümcek ağları kontrolü', description: 'Örümcek ağları günlük kontrol edilip temizlenecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' }
-];
-
-const DEFAULT_MESSAGES = [
-  { id: 'm1', sender_name: 'Zeyn Admin', sender_role: 'Kafe Yöneticisi', content: 'Zeyn Coffee canlı takip sistemine hoş geldiniz ☕ Görevleri tamamladıkça buradan anlık takip edebiliriz.', created_at: new Date(Date.now() - 3600000).toISOString() },
-  { id: 'm2', sender_name: 'Selin', sender_role: 'Baş Barista', content: 'Günaydın! Espresso barını açtım, rutinlere başlıyorum 🙌', created_at: new Date(Date.now() - 1800000).toISOString() }
-];
-
-// ============================================================
-// DATE & PERIOD HELPERS (Auto-resets daily/weekly/bi-monthly!)
-// ============================================================
-function getPeriodKey(freq, date = new Date()) {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  if (freq === 'daily' || freq === 'custom') return `${y}-${m}-${d}`;
-  if (freq === 'weekly1' || freq === 'weekly12') {
-    const tmp = new Date(Date.UTC(y, date.getMonth(), date.getDate()));
-    const dayNum = tmp.getUTCDay() || 7;
-    tmp.setUTCDate(tmp.getUTCDate() + 4 - dayNum);
-    const yearStart = new Date(Date.UTC(tmp.getUTCFullYear(), 0, 1));
-    const weekNo = Math.ceil((((tmp - yearStart) / 86400000) + 1) / 7);
-    return `${tmp.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+  function staggerIn(nodes, step = 0.035) {
+    Array.from(nodes || []).slice(0, 10).forEach((el, idx) => {
+      spring(el, { opacity: [0, 1], y: [10, 0] }, { duration: 0.3, delay: idx * step, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+    });
   }
-  if (freq === 'bimonthly') {
-    const bi = Math.floor(date.getMonth() / 2) + 1;
-    return `${y}-B${bi}`;
+
+  // ============================================================
+  // BESPOKE SVG ICON LIBRARY (Zero Emojis)
+  // ============================================================
+  const ICONS = {
+    coffee: `<svg class="ic" viewBox="0 0 24 24"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><path d="M6 2v2M10 2v2M14 2v2"/></svg>`,
+    kitchen: `<svg class="ic" viewBox="0 0 24 24"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>`,
+    garden: `<svg class="ic" viewBox="0 0 24 24"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>`,
+    pin: `<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>`,
+    bell: `<svg class="ic" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>`,
+    bellOff: `<svg class="ic" viewBox="0 0 24 24"><path d="M13.73 21a2 2 0 0 1-3.46 0"/><path d="M18.63 13A17.89 17.89 0 0 1 18 8"/><path d="M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14"/><path d="M18 8a6 6 0 0 0-9.33-5"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`,
+    sun: `<svg class="ic ic-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`,
+    moon: `<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`,
+    trash: `<svg class="ic ic-sm" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>`,
+    chat: `<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`,
+    check: `<svg class="ic ic-sm" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>`,
+    shield: `<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`,
+    rotate: `<svg class="ic ic-sm" viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>`,
+    chevLeft: `<svg class="ic ic-sm" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>`,
+    chevRight: `<svg class="ic ic-sm" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>`,
+    edit: `<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`,
+    sliders: `<svg class="ic ic-sm" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>`,
+    swap: `<svg class="ic ic-sm" viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>`,
+    x: `<svg class="ic ic-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`
+  };
+
+  // ============================================================
+  // CONSTANTS & SEED DATA
+  // ============================================================
+  const LS_DATA_KEY = 'zeyn_coffee_data_v2';
+  const LS_CLOUD_KEY = 'zeyn_coffee_cloud_v1';
+  const LS_SESSION_KEY = 'zeyn_coffee_session_v1';
+  const LS_THEME_KEY = 'zeyn_coffee_theme_v1';
+
+  const CATEGORIES = {
+    coffee: { id: 'coffee', icon: ICONS.coffee, name: 'Kahve, Çay & Tost Alanı' },
+    kitchen: { id: 'kitchen', icon: ICONS.kitchen, name: 'Mutfak, Bar, Tezgah & Soğutucular' },
+    garden: { id: 'garden', icon: ICONS.garden, name: 'Bahçe, Masa & Ortak Alanlar' }
+  };
+
+  const FREQ_META = {
+    daily: { label: 'Günlük', cls: 'daily' },
+    weekly12: { label: 'Haftada 1–2', cls: 'weekly12' },
+    weekly1: { label: 'Haftada 1', cls: 'weekly1' },
+    bimonthly: { label: '2 Ayda 1', cls: 'bimonthly' },
+    custom: { label: 'Ek Görev', cls: '' }
+  };
+
+  const AVATAR_COLORS = ['#A85328', '#2A5E45', '#7C5A3C', '#4A5D6E', '#8F4F5A', '#5E6B3C'];
+  const SHIFT_PALETTE = [
+    { name: 'Terracotta', hex: '#A85328' },
+    { name: 'Adaçayı', hex: '#2A5E45' },
+    { name: 'Arduvaz', hex: '#3F5C73' },
+    { name: 'Mürdüm', hex: '#7D4255' },
+    { name: 'Kehribar', hex: '#B27316' },
+    { name: 'Kömür', hex: '#3A3532' }
+  ];
+
+  const DAY_SHORT = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
+  const DAY_FULL = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
+
+  const DEFAULT_STAFF = [
+    { id: 'u-admin', name: 'Zeyn Admin', role_title: 'Kafe Yöneticisi', is_admin: true, pin: '1234', avatar_color: '#A85328' },
+    { id: 'u-selin', name: 'Selin', role_title: 'Baş Barista', is_admin: false, pin: '1111', avatar_color: '#2A5E45' },
+    { id: 'u-mert', name: 'Mert', role_title: 'Servis & Bar', is_admin: false, pin: '2222', avatar_color: '#7C5A3C' },
+    { id: 'u-can', name: 'Can', role_title: 'Mutfak', is_admin: false, pin: '3333', avatar_color: '#4A5D6E' }
+  ];
+
+  const DEFAULT_TASKS = [
+    { id: 't1', category: 'coffee', title: 'Espresso makine parçaları', description: 'Her gün yıkanacak.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
+    { id: 't2', category: 'coffee', title: 'Espresso posa kutusu', description: 'Haftada 1–2 kez yıkanacak.', frequency: 'weekly12', urgent: false, created_by: 'Zeyn Admin' },
+    { id: 't3', category: 'coffee', title: "Süt pitcher'ları", description: 'Yıkanacak ve altları silinecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
+    { id: 't4', category: 'coffee', title: 'Çay ocağı', description: 'Her gün yıkanacak.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
+    { id: 't5', category: 'coffee', title: 'Çay demlikleri', description: 'İçinde çay posası bırakılmayacak ve haftada 1 kez kaynar/temiz suyla yıkanacak.', frequency: 'weekly1', urgent: false, created_by: 'Zeyn Admin' },
+    { id: 't6', category: 'coffee', title: 'Filtre kahve tepsileri', description: 'Filtre kahve altındaki tepsiler yıkanacak.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
+    { id: 't7', category: 'coffee', title: 'Türk kahvesi cezveleri', description: 'Yıkanacak ve altları silinecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
+    { id: 't8', category: 'coffee', title: 'Makine tozları', description: 'Kullanılan makinelerin (filtre kahve makinesi, küçük espresso makinesi, değirmen) tozları alınacak.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
+    { id: 't9', category: 'coffee', title: 'Tost alanı', description: 'Temizlenecek, ekmek kırıntısı bırakılmayacak; tosta kullanılan aletler her kullanımda temizlenecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
+
+    { id: 't10', category: 'kitchen', title: 'Bar (iç ve dış)', description: 'Her gün süpürülüp silinecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
+    { id: 't11', category: 'kitchen', title: 'Tezgahlar', description: 'Tüm tezgahlar silinecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
+    { id: 't12', category: 'kitchen', title: 'Tatlı dolabı', description: 'Üstü silinecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
+    { id: 't13', category: 'kitchen', title: 'Mini buzdolapları', description: 'İç ve dış yüzeyleri silinecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
+    { id: 't14', category: 'kitchen', title: 'Bulaşık makinesi', description: 'Suyu her gün yenilenecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
+    { id: 't15', category: 'kitchen', title: 'Mutfak lavabosu', description: 'İçi haftada 1–2 kez domestoslanacak.', frequency: 'weekly12', urgent: false, created_by: 'Zeyn Admin' },
+    { id: 't16', category: 'kitchen', title: 'Sunum tepsileri', description: 'Silinecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
+    { id: 't17', category: 'kitchen', title: '"Monin" yazılı mop ve çevresi', description: 'Servis bırakılan mop ve çevresi silinecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
+    { id: 't18', category: 'kitchen', title: 'Fare zehri uygulaması', description: '2 ayda bir atılacak ve kontrol edilecek.', frequency: 'bimonthly', urgent: true, created_by: 'Zeyn Admin' },
+
+    { id: 't19', category: 'garden', title: 'Bahçe', description: 'Her gün silinecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
+    { id: 't20', category: 'garden', title: 'Bahçe çöp kovaları', description: 'Her gün silinecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
+    { id: 't21', category: 'garden', title: 'Bahçedeki bar masaları', description: 'Her gün silinecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
+    { id: 't22', category: 'garden', title: 'Bahçedeki iç cam pervazları', description: 'Her gün silinecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
+    { id: 't23', category: 'garden', title: 'Masa üstlerindeki QR standlar', description: 'Her gün silinecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
+    { id: 't24', category: 'garden', title: 'Merdivenler', description: 'Her gün süpürülüp silinecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
+    { id: 't25', category: 'garden', title: 'Köşe taraftaki branda', description: 'İçi su ile doluysa boşaltılacak.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
+    { id: 't26', category: 'garden', title: 'Örümcek ağları kontrolü', description: 'Örümcek ağları günlük kontrol edilip temizlenecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' }
+  ];
+
+  const DEFAULT_MESSAGES = [
+    { id: 'm1', sender_name: 'Zeyn Admin', sender_role: 'Kafe Yöneticisi', content: 'Zeyn Coffee operasyon paneli aktif. Vardiya çizelgesi ve günlük görevleri buradan canlı takip edebilirsiniz.', created_at: new Date(Date.now() - 3600000).toISOString() }
+  ];
+
+  // Default 2-week rotating 4.5 / 2.5 days shift standard
+  function getMondayOfDate(d = new Date()) {
+    const dt = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    const diff = (dt.getDay() + 6) % 7; // Mon = 0
+    dt.setDate(dt.getDate() - diff);
+    return dt;
   }
-  return `${y}-${m}-${d}`;
-}
 
-function fmtTime(iso) {
-  try {
-    return new Date(iso).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
-  } catch {
-    return '';
+  function toISODate(d) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
   }
-}
 
-function escapeHtml(s) {
-  return String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
-}
+  function parseISODate(str) {
+    const [y, m, d] = str.split('-').map(Number);
+    return new Date(y, m - 1, d);
+  }
 
-function initials(name) {
-  return String(name || '?').trim().split(/\s+/).map(p => p[0]).join('').slice(0, 2).toUpperCase();
-}
+  function createDefaultShiftStandard() {
+    // Week A: A = 4.5 gün (9 half-shifts), B = 2.5 gün (5 half-shifts)
+    const weekA = [
+      { am: 'A', pm: 'A' }, // Pzt: A tam (1.0)
+      { am: 'A', pm: 'A' }, // Sal: A tam (1.0)
+      { am: 'A', pm: 'B' }, // Çar: Sabah A / Akşam B (0.5 / 0.5)
+      { am: 'B', pm: 'B' }, // Per: B tam (1.0)
+      { am: 'B', pm: 'B' }, // Cum: B tam (1.0)
+      { am: 'A', pm: 'A' }, // Cmt: A tam (1.0)
+      { am: 'A', pm: 'A' }  // Paz: A tam (1.0)
+    ];
+    // Week B: rotated -> A = 2.5 gün, B = 4.5 gün
+    const weekB = weekA.map(d => ({
+      am: d.am === 'A' ? 'B' : d.am === 'B' ? 'A' : null,
+      pm: d.pm === 'A' ? 'B' : d.pm === 'B' ? 'A' : null
+    }));
+    const staffNames = (typeof appState !== 'undefined' && appState.staff?.length)
+      ? appState.staff.map(s => s.name)
+      : [];
+    return {
+      personAName: staffNames[0] || 'Çalışan 1',
+      personBName: staffNames[1] || 'Çalışan 2',
+      colorA: '#A85328',
+      colorB: '#2A5E45',
+      anchorWeekStart: toISODate(getMondayOfDate(new Date())),
+      weekA,
+      weekB
+    };
+  }
 
-function playTone(type = 'check') {
-  if (!appState.notificationsEnabled) return;
-  try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    if (type === 'check') {
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(587.33, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.09);
-      gain.gain.setValueAtTime(0.08, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.16);
-      osc.start();
-      osc.stop(ctx.currentTime + 0.17);
-    } else {
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(523.25, ctx.currentTime);
-      osc.frequency.setValueAtTime(659.25, ctx.currentTime + 0.08);
-      gain.gain.setValueAtTime(0.07, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.22);
-      osc.start();
-      osc.stop(ctx.currentTime + 0.23);
+  // ============================================================
+  // DATE, CAFE DAY (02:00 AM BOUNDARY) & PERIOD HELPERS
+  // ============================================================
+  function getPeriodKey(freq, date = new Date()) {
+    // Shift operational day starts at 02:00 AM
+    const shifted = new Date(date.getTime() - 2 * 3600 * 1000);
+    const y = shifted.getFullYear();
+    const m = String(shifted.getMonth() + 1).padStart(2, '0');
+    const d = String(shifted.getDate()).padStart(2, '0');
+    if (freq === 'daily' || freq === 'custom') return `${y}-${m}-${d}`;
+    if (freq === 'weekly1' || freq === 'weekly12') {
+      const tmp = new Date(Date.UTC(y, shifted.getMonth(), shifted.getDate()));
+      const dayNum = tmp.getUTCDay() || 7;
+      tmp.setUTCDate(tmp.getUTCDate() + 4 - dayNum);
+      const yearStart = new Date(Date.UTC(tmp.getUTCFullYear(), 0, 1));
+      const weekNo = Math.ceil((((tmp - yearStart) / 86400000) + 1) / 7);
+      return `${tmp.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
     }
-  } catch {}
-}
-
-// ============================================================
-// DATA STORE (Supports BOTH Supabase Realtime & Local Live Sync)
-// ============================================================
-let bc = null;
-try {
-  bc = 'BroadcastChannel' in window ? new BroadcastChannel('zeyn_coffee_live') : null;
-} catch {}
-let supabase = null;
-let realtimeChannel = null;
-
-const appState = {
-  mode: 'local', // 'local' | 'cloud'
-  staff: [],
-  tasks: [],
-  completions: [], // { id, task_id, period_key, completed_by, completed_at }
-  messages: [],
-  currentUser: null,
-  activeView: 'tasks',
-  filter: 'all',
-  search: '',
-  unreadChat: 0,
-  notificationsEnabled: true,
-  calYear: new Date().getFullYear(),
-  calMonth: new Date().getMonth(),
-  selectedDate: new Date(),
-  selectedLoginStaffId: null,
-  enteredPin: ''
-};
-
-function getCloudCredentials() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(LS_CLOUD_KEY) || 'null');
-    if (saved?.url && saved?.key) return saved;
-  } catch {}
-  if (window.ZEYN_CONFIG?.SUPABASE_URL && window.ZEYN_CONFIG?.SUPABASE_ANON_KEY) {
-    return { url: window.ZEYN_CONFIG.SUPABASE_URL, key: window.ZEYN_CONFIG.SUPABASE_ANON_KEY };
-  }
-  return null;
-}
-
-function loadLocalData() {
-  try {
-    const raw = safeGet(LS_DATA_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      appState.staff = parsed.staff?.length ? parsed.staff : cloneData(DEFAULT_STAFF);
-      appState.tasks = parsed.tasks || cloneData(DEFAULT_TASKS);
-      appState.completions = parsed.completions || [];
-      appState.messages = parsed.messages || cloneData(DEFAULT_MESSAGES);
-      return;
+    if (freq === 'bimonthly') {
+      const bi = Math.floor(shifted.getMonth() / 2) + 1;
+      return `${y}-B${bi}`;
     }
-  } catch {}
-  appState.staff = cloneData(DEFAULT_STAFF);
-  appState.tasks = cloneData(DEFAULT_TASKS);
-  appState.completions = [];
-  appState.messages = cloneData(DEFAULT_MESSAGES);
-  persistLocalData(false);
-}
+    return `${y}-${m}-${d}`;
+  }
 
-function persistLocalData(broadcast = true) {
+  // Chat new-day divider boundary: every day after 02:00 AM
+  function getCafeDayKey(iso) {
+    const dt = new Date(iso);
+    const shifted = new Date(dt.getTime() - 2 * 3600 * 1000);
+    return toISODate(shifted);
+  }
+
+  function formatCafeDayLabel(dayKey) {
+    const todayKey = getCafeDayKey(new Date().toISOString());
+    const yestDate = new Date(Date.now() - 86400000);
+    const yestKey = getCafeDayKey(yestDate.toISOString());
+    const dt = parseISODate(dayKey);
+    const full = dt.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' });
+    if (dayKey === todayKey) return `Bugün · ${full}`;
+    if (dayKey === yestKey) return `Dün · ${full}`;
+    return full;
+  }
+
+  function fmtTime(iso) {
+    try {
+      return new Date(iso).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+    } catch {
+      return '';
+    }
+  }
+
+  function escapeHtml(s) {
+    return String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+  }
+
+  function initials(name) {
+    return String(name || '?').trim().split(/\s+/).map(p => p[0]).join('').slice(0, 2).toUpperCase();
+  }
+
+  function firstLetter(name) {
+    return String(name || '?').trim().charAt(0).toUpperCase();
+  }
+
+  function playTone(type = 'check') {
+    if (!appState.notificationsEnabled) return;
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      if (type === 'check') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(587.33, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.08);
+        gain.gain.setValueAtTime(0.06, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.15);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.16);
+      } else {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(523.25, ctx.currentTime);
+        osc.frequency.setValueAtTime(659.25, ctx.currentTime + 0.08);
+        gain.gain.setValueAtTime(0.06, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.2);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.21);
+      }
+    } catch {}
+  }
+
+  // ============================================================
+  // DATA STORE (Supabase Realtime + Local Instant Cache)
+  // ============================================================
+  let bc = null;
   try {
-    localStorage.setItem(LS_DATA_KEY, JSON.stringify({
+    bc = 'BroadcastChannel' in window ? new BroadcastChannel('zeyn_coffee_live_v2') : null;
+  } catch {}
+  let supabase = null;
+  let realtimeChannel = null;
+
+  const appState = {
+    mode: 'local',
+    staff: [],
+    tasks: [],
+    completions: [],
+    messages: [],
+    settings: {}, // key -> value (pinned_notice, shift_standard, shift_override_YYYY-MM-DD)
+    currentUser: null,
+    activeView: 'tasks',
+    filter: 'all',
+    search: '',
+    unreadChat: 0,
+    notificationsEnabled: true,
+    calYear: new Date().getFullYear(),
+    calMonth: new Date().getMonth(),
+    selectedDate: new Date(),
+    selectedLoginStaffId: null,
+    enteredPin: '',
+    // Shift UI state
+    shiftWeekOffset: 0,      // 0 = current week, 1 = next week, -1 = previous week
+    shiftEditStandard: false, // true when Admin is editing the general standard
+    shiftStandardTab: 'A'     // 'A' (4.5/2.5) | 'B' (2.5/4.5)
+  };
+
+  function getCloudCredentials() {
+    try {
+      const saved = JSON.parse(safeGet(LS_CLOUD_KEY) || 'null');
+      if (saved?.url && saved?.key) return saved;
+    } catch {}
+    if (window.ZEYN_CONFIG?.SUPABASE_URL && window.ZEYN_CONFIG?.SUPABASE_ANON_KEY) {
+      return { url: window.ZEYN_CONFIG.SUPABASE_URL, key: window.ZEYN_CONFIG.SUPABASE_ANON_KEY };
+    }
+    return null;
+  }
+
+  function loadLocalData() {
+    try {
+      const raw = safeGet(LS_DATA_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        appState.staff = parsed.staff?.length ? parsed.staff : cloneData(DEFAULT_STAFF);
+        appState.tasks = parsed.tasks || cloneData(DEFAULT_TASKS);
+        appState.completions = parsed.completions || [];
+        appState.messages = parsed.messages || cloneData(DEFAULT_MESSAGES);
+        appState.settings = parsed.settings || {};
+        if (!appState.settings.shift_standard) {
+          appState.settings.shift_standard = createDefaultShiftStandard();
+        }
+        return;
+      }
+    } catch {}
+    appState.staff = cloneData(DEFAULT_STAFF);
+    appState.tasks = cloneData(DEFAULT_TASKS);
+    appState.completions = [];
+    appState.messages = cloneData(DEFAULT_MESSAGES);
+    appState.settings = {
+      shift_standard: createDefaultShiftStandard()
+    };
+    persistLocalData(false);
+  }
+
+  function persistLocalData(broadcast = true) {
+    safeSet(LS_DATA_KEY, JSON.stringify({
       staff: appState.staff,
       tasks: appState.tasks,
       completions: appState.completions,
-      messages: appState.messages
+      messages: appState.messages,
+      settings: appState.settings
     }));
-  } catch {}
-  if (broadcast && bc) {
-    bc.postMessage({ type: 'sync' });
+    if (broadcast && bc) {
+      try { bc.postMessage({ type: 'sync' }); } catch {}
+    }
   }
-}
 
-async function initBackend() {
-  const creds = getCloudCredentials();
-  if (creds && window.supabase && typeof window.supabase.createClient === 'function') {
-    try {
-      supabase = window.supabase.createClient(creds.url, creds.key);
-      await Promise.race([
-        fetchCloudData(),
-        new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 7000))
-      ]);
-      subscribeCloudRealtime();
-      appState.mode = 'cloud';
-      updateSyncBadge();
+  async function saveSetting(key, value) {
+    if (value === null) {
+      delete appState.settings[key];
+      if (appState.mode === 'cloud' && supabase) {
+        await supabase.from('zeyn_settings').delete().eq('key', key);
+      } else {
+        persistLocalData();
+      }
       return;
-    } catch (err) {
-      console.error('Supabase connection failed, falling back to local mode:', err);
-      showToast('Bulut bağlantısı kurulamadı', 'Yerel canlı modda devam ediliyor.', 'danger');
+    }
+    appState.settings[key] = value;
+    if (appState.mode === 'cloud' && supabase) {
+      await supabase.from('zeyn_settings').upsert({
+        key,
+        value,
+        updated_by: appState.currentUser?.name || 'Zeyn Admin',
+        updated_at: new Date().toISOString()
+      }, { onConflict: 'key' });
+    } else {
+      persistLocalData();
     }
   }
-  appState.mode = 'local';
-  loadLocalData();
-  updateSyncBadge();
-}
 
-async function fetchCloudData() {
-  const [staffRes, tasksRes, compRes, msgRes] = await Promise.all([
-    supabase.from('zeyn_staff').select('*').order('created_at', { ascending: true }),
-    supabase.from('zeyn_tasks').select('*').order('created_at', { ascending: true }),
-    supabase.from('zeyn_completions').select('*'),
-    supabase.from('zeyn_messages').select('*').order('created_at', { ascending: true }).limit(120)
-  ]);
-  if (staffRes.error) throw staffRes.error;
-  appState.staff = staffRes.data || [];
-  appState.tasks = tasksRes.data || [];
-  appState.completions = compRes.data || [];
-  appState.messages = msgRes.data || [];
-}
-
-function subscribeCloudRealtime() {
-  if (!supabase) return;
-  if (realtimeChannel) supabase.removeChannel(realtimeChannel);
-  realtimeChannel = supabase
-    .channel('zeyn-coffee-realtime')
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'zeyn_tasks' }, async () => {
-      const { data } = await supabase.from('zeyn_tasks').select('*').order('created_at', { ascending: true });
-      if (data) { appState.tasks = data; renderAll(); }
-    })
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'zeyn_completions' }, async (payload) => {
-      const { data } = await supabase.from('zeyn_completions').select('*');
-      if (data) { appState.completions = data; renderAll(); }
-      if (payload.eventType === 'INSERT' && payload.new?.completed_by !== appState.currentUser?.name) {
-        const t = appState.tasks.find(x => x.id === payload.new.task_id);
-        if (t) {
-          playTone('check');
-          showToast(`✅ ${payload.new.completed_by}`, `"${t.title}" tamamlandı`, 'success');
-        }
+  async function initBackend() {
+    const creds = getCloudCredentials();
+    if (creds && window.supabase && typeof window.supabase.createClient === 'function') {
+      try {
+        supabase = window.supabase.createClient(creds.url, creds.key);
+        await Promise.race([
+          fetchCloudData(),
+          new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 7000))
+        ]);
+        subscribeCloudRealtime();
+        appState.mode = 'cloud';
+        updateSyncBadge();
+        return;
+      } catch (err) {
+        console.error('Supabase connection failed, falling back to local mode:', err);
+        showToast('Bulut bağlantısı kurulamadı', 'Yerel canlı modda devam ediliyor.', 'danger');
       }
-    })
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'zeyn_messages' }, (payload) => {
-      const msg = payload.new;
-      if (!appState.messages.some(m => m.id === msg.id)) {
-        appState.messages.push(msg);
-        if (msg.sender_name !== appState.currentUser?.name) {
-          if (appState.activeView !== 'chat') appState.unreadChat++;
-          playTone('msg');
-          showToast(`💬 ${msg.sender_name}`, msg.content);
-          sendBrowserNotification(`Zeyn Coffee • ${msg.sender_name}`, msg.content);
-        }
-        renderChat();
-      }
-    })
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'zeyn_staff' }, async () => {
-      const { data } = await supabase.from('zeyn_staff').select('*').order('created_at', { ascending: true });
-      if (data) { appState.staff = data; renderTeam(); renderLoginStaff(); }
-    })
-    .subscribe();
-}
-
-if (bc) {
-  bc.onmessage = (e) => {
-    if (appState.mode !== 'local') return;
-    if (e.data?.type === 'sync') {
-      const prevMsgCount = appState.messages.length;
-      loadLocalData();
-      if (appState.messages.length > prevMsgCount) {
-        const last = appState.messages[appState.messages.length - 1];
-        if (last && last.sender_name !== appState.currentUser?.name) {
-          if (appState.activeView !== 'chat') appState.unreadChat++;
-          playTone('msg');
-          showToast(`💬 ${last.sender_name}`, last.content);
-          sendBrowserNotification(`Zeyn Coffee • ${last.sender_name}`, last.content);
-        }
-      }
-      renderAll();
-      renderLoginStaff();
     }
-  };
-}
-
-// ============================================================
-// NOTIFICATIONS & TOASTS
-// ============================================================
-function sendBrowserNotification(title, body) {
-  if (!appState.notificationsEnabled) return;
-  if ('Notification' in window && Notification.permission === 'granted') {
-    try { new Notification(title, { body, icon: './icon.svg' }); } catch {}
+    appState.mode = 'local';
+    loadLocalData();
+    updateSyncBadge();
   }
-}
 
-function showToast(title, body, variant = 'info', undoCallback = null) {
-  const stack = document.getElementById('toast-stack');
-  const el = document.createElement('div');
-  el.className = `toast-item ${variant === 'success' ? 'success' : variant === 'danger' ? 'danger' : ''}`;
-  el.innerHTML = `
-    <div style="min-width:0;">
-      <p style="font-size:0.8rem; font-weight:800;">${escapeHtml(title)}</p>
-      <p style="font-size:0.75rem; color:var(--text-muted); margin-top:1px;">${escapeHtml(body)}</p>
-    </div>
-    <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
-      ${undoCallback ? '<button type="button" class="btn-secondary toast-undo" style="padding:5px 9px; font-size:0.74rem;">Geri Al</button>' : ''}
-      <button type="button" class="toast-close" style="font-size:0.8rem; color:var(--text-muted); padding:2px 4px;">✕</button>
-    </div>
-  `;
-  stack.appendChild(el);
-  spring(el, { opacity: [0, 1], y: [-12, 0], scale: [0.96, 1] }, { duration: 0.25 });
+  async function fetchCloudData() {
+    const [staffRes, tasksRes, compRes, msgRes, setRes] = await Promise.all([
+      supabase.from('zeyn_staff').select('*').order('created_at', { ascending: true }),
+      supabase.from('zeyn_tasks').select('*').order('created_at', { ascending: true }),
+      supabase.from('zeyn_completions').select('*'),
+      supabase.from('zeyn_messages').select('*').order('created_at', { ascending: true }).limit(150),
+      supabase.from('zeyn_settings').select('*')
+    ]);
+    if (staffRes.error) throw staffRes.error;
+    appState.staff = staffRes.data || [];
+    appState.tasks = tasksRes.data || [];
+    appState.completions = compRes.data || [];
+    appState.messages = msgRes.data || [];
 
-  const remove = () => el.remove();
-  el.querySelector('.toast-close').onclick = remove;
-  if (undoCallback) {
-    el.querySelector('.toast-undo').onclick = () => {
-      undoCallback();
-      remove();
+    const map = {};
+    if (!setRes.error && Array.isArray(setRes.data)) {
+      setRes.data.forEach(row => { map[row.key] = row.value; });
+    }
+    if (!map.shift_standard) {
+      map.shift_standard = createDefaultShiftStandard();
+    }
+    appState.settings = map;
+  }
+
+  function subscribeCloudRealtime() {
+    if (!supabase) return;
+    if (realtimeChannel) supabase.removeChannel(realtimeChannel);
+    realtimeChannel = supabase
+      .channel('zeyn-coffee-realtime-v2')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'zeyn_tasks' }, async () => {
+        const { data } = await supabase.from('zeyn_tasks').select('*').order('created_at', { ascending: true });
+        if (data) { appState.tasks = data; renderAll(); }
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'zeyn_completions' }, async (payload) => {
+        const { data } = await supabase.from('zeyn_completions').select('*');
+        if (data) { appState.completions = data; renderAll(); }
+        if (payload.eventType === 'INSERT' && payload.new?.completed_by !== appState.currentUser?.name) {
+          const t = appState.tasks.find(x => x.id === payload.new.task_id);
+          if (t) {
+            playTone('check');
+            showToast(payload.new.completed_by, `"${t.title}" tamamlandı`, 'success');
+          }
+        }
+      })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'zeyn_messages' }, (payload) => {
+        const msg = payload.new;
+        if (!appState.messages.some(m => m.id === msg.id)) {
+          appState.messages.push(msg);
+          if (msg.sender_name !== appState.currentUser?.name) {
+            if (appState.activeView !== 'chat') appState.unreadChat++;
+            playTone('msg');
+            showToast(msg.sender_name, msg.content);
+            sendBrowserNotification(`Zeyn Coffee · ${msg.sender_name}`, msg.content);
+          }
+          renderChat(true);
+        }
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'zeyn_staff' }, async () => {
+        const { data } = await supabase.from('zeyn_staff').select('*').order('created_at', { ascending: true });
+        if (data) { appState.staff = data; renderTeam(); renderLoginStaff(); renderShiftSchedule(); }
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'zeyn_settings' }, async (payload) => {
+        const { data } = await supabase.from('zeyn_settings').select('*');
+        if (data) {
+          const map = {};
+          data.forEach(r => { map[r.key] = r.value; });
+          if (!map.shift_standard) map.shift_standard = createDefaultShiftStandard();
+          appState.settings = map;
+          renderPinnedBanner();
+          renderShiftSchedule();
+          if (payload.new?.key === 'pinned_notice' && payload.new?.updated_by !== appState.currentUser?.name) {
+            playTone('msg');
+            showToast('Sabit Duyuru Güncellendi', payload.new.value?.text || '');
+          }
+        }
+      })
+      .subscribe();
+  }
+
+  if (bc) {
+    bc.onmessage = (e) => {
+      if (appState.mode !== 'local') return;
+      if (e.data?.type === 'sync') {
+        const prevMsgCount = appState.messages.length;
+        loadLocalData();
+        if (appState.messages.length > prevMsgCount) {
+          const last = appState.messages[appState.messages.length - 1];
+          if (last && last.sender_name !== appState.currentUser?.name) {
+            if (appState.activeView !== 'chat') appState.unreadChat++;
+            playTone('msg');
+            showToast(last.sender_name, last.content);
+            sendBrowserNotification(`Zeyn Coffee · ${last.sender_name}`, last.content);
+          }
+        }
+        renderAll();
+        renderLoginStaff();
+      }
     };
   }
-  setTimeout(remove, undoCallback ? 5200 : 3800);
-}
 
-function updateSyncBadge() {
-  const pill = document.getElementById('sync-pill');
-  const label = document.getElementById('sync-label');
-  if (appState.mode === 'cloud') {
-    pill.classList.remove('local');
-    label.textContent = 'Bulut Canlı';
-  } else {
-    pill.classList.add('local');
-    label.textContent = 'Yerel Canlı';
+  // ============================================================
+  // NOTIFICATIONS & TOASTS
+  // ============================================================
+  function sendBrowserNotification(title, body) {
+    if (!appState.notificationsEnabled) return;
+    if ('Notification' in window && Notification.permission === 'granted') {
+      try { new Notification(title, { body, icon: './icon.svg' }); } catch {}
+    }
   }
-}
 
-// ============================================================
-// THEME
-// ============================================================
-function applyTheme(theme) {
-  document.documentElement.setAttribute('data-theme', theme);
-  localStorage.setItem(LS_THEME_KEY, theme);
-  const icon = theme === 'dark' ? '☀️' : '🌙';
-  document.getElementById('btn-theme').textContent = icon;
-  document.getElementById('login-theme-btn').textContent = icon;
-}
+  function showToast(title, body, variant = 'info', undoCallback = null) {
+    const stack = document.getElementById('toast-stack');
+    const el = document.createElement('div');
+    el.className = `toast-item ${variant === 'success' ? 'success' : variant === 'danger' ? 'danger' : ''}`;
+    el.innerHTML = `
+      <div style="min-width:0;">
+        <p style="font-size:0.79rem; font-weight:800;">${escapeHtml(title)}</p>
+        <p style="font-size:0.74rem; color:var(--text-muted); margin-top:1px;">${escapeHtml(body)}</p>
+      </div>
+      <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+        ${undoCallback ? '<button type="button" class="btn-secondary toast-undo" style="padding:4px 8px; font-size:0.73rem;">Geri Al</button>' : ''}
+        <button type="button" class="toast-close" style="color:var(--text-muted); padding:2px;" aria-label="Kapat">${ICONS.x}</button>
+      </div>
+    `;
+    stack.appendChild(el);
+    spring(el, { opacity: [0, 1], y: [-10, 0], scale: [0.96, 1] }, { duration: 0.26 });
 
-function toggleTheme() {
-  const cur = document.documentElement.getAttribute('data-theme') || 'light';
-  applyTheme(cur === 'dark' ? 'light' : 'dark');
-}
+    const remove = () => el.remove();
+    el.querySelector('.toast-close').onclick = remove;
+    if (undoCallback) {
+      el.querySelector('.toast-undo').onclick = () => {
+        undoCallback();
+        remove();
+      };
+    }
+    setTimeout(remove, undoCallback ? 5200 : 3600);
+  }
 
-// ============================================================
-// LOGIN FLOW (Staff Picker + 4-Digit PIN)
-// ============================================================
-function renderLoginStaff() {
-  const grid = document.getElementById('login-staff-grid');
-  grid.innerHTML = appState.staff.map(u => `
-    <button type="button" class="staff-pick ${appState.selectedLoginStaffId === u.id ? 'selected' : ''}" data-uid="${u.id}" data-uname="${escapeHtml(u.name)}">
-      <div class="avatar-circle" style="background:${escapeHtml(u.avatar_color || '#A85D2F')};">${initials(u.name)}</div>
-      <div class="staff-pick-info">
-        <div class="staff-pick-name">${escapeHtml(u.name)}</div>
-        <div class="staff-pick-role">
-          ${u.is_admin ? '<span>👑</span>' : ''}
-          <span>${escapeHtml(u.role_title)}</span>
+  function updateSyncBadge() {
+    const pill = document.getElementById('sync-pill');
+    const label = document.getElementById('sync-label');
+    if (appState.mode === 'cloud') {
+      pill.classList.remove('local');
+      label.textContent = 'Bulut Canlı';
+    } else {
+      pill.classList.add('local');
+      label.textContent = 'Yerel Canlı';
+    }
+  }
+
+  function updateNotifIcon() {
+    document.getElementById('btn-notif').innerHTML = appState.notificationsEnabled ? ICONS.bell : ICONS.bellOff;
+  }
+
+  // ============================================================
+  // THEME
+  // ============================================================
+  function applyTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    safeSet(LS_THEME_KEY, theme);
+    const svg = theme === 'dark' ? ICONS.sun : ICONS.moon;
+    document.getElementById('btn-theme').innerHTML = svg;
+    document.getElementById('login-theme-btn').innerHTML = svg;
+  }
+
+  function toggleTheme() {
+    const cur = document.documentElement.getAttribute('data-theme') || 'light';
+    applyTheme(cur === 'dark' ? 'light' : 'dark');
+  }
+
+  // ============================================================
+  // LOGIN FLOW (Staff Picker + 4-Digit PIN)
+  // ============================================================
+  function renderLoginStaff() {
+    const grid = document.getElementById('login-staff-grid');
+    grid.innerHTML = appState.staff.map(u => `
+      <button type="button" class="staff-pick ${appState.selectedLoginStaffId === u.id ? 'selected' : ''}" data-uid="${u.id}" data-uname="${escapeHtml(u.name)}">
+        <div class="avatar-circle" style="background:${escapeHtml(u.avatar_color || '#A85328')};">${initials(u.name)}</div>
+        <div class="staff-pick-info">
+          <div class="staff-pick-name">${escapeHtml(u.name)}</div>
+          <div class="staff-pick-role">
+            ${u.is_admin ? ICONS.shield : ''}
+            <span>${escapeHtml(u.role_title)}</span>
+          </div>
+        </div>
+      </button>
+    `).join('');
+
+    grid.querySelectorAll('.staff-pick').forEach(btn => {
+      btn.onclick = () => {
+        const user = appState.staff.find(u => u.id === btn.dataset.uid)
+          || appState.staff.find(u => u.name === btn.dataset.uname);
+        if (!user) { renderLoginStaff(); return; }
+        appState.selectedLoginStaffId = user.id;
+        appState.enteredPin = '';
+        document.getElementById('pin-error').textContent = '';
+        renderLoginStaff();
+        const pinBox = document.getElementById('pin-box');
+        pinBox.classList.remove('hidden');
+        document.getElementById('pin-prompt').textContent = `${user.name} için 4 haneli PIN girin`;
+        updatePinDots();
+        spring(pinBox, { opacity: [0, 1], y: [8, 0] }, { duration: 0.25 });
+      };
+    });
+  }
+
+  function updatePinDots() {
+    const dots = document.querySelectorAll('#pin-dots .pin-dot');
+    dots.forEach((d, idx) => d.classList.toggle('filled', idx < appState.enteredPin.length));
+  }
+
+  function handlePinInput(digit) {
+    if (!appState.selectedLoginStaffId || appState.enteredPin.length >= 4) return;
+    appState.enteredPin += digit;
+    updatePinDots();
+    document.getElementById('pin-error').textContent = '';
+
+    if (appState.enteredPin.length === 4) {
+      const user = appState.staff.find(u => u.id === appState.selectedLoginStaffId);
+      if (user && String(user.pin) === appState.enteredPin) {
+        loginUser(user);
+      } else {
+        document.getElementById('pin-error').textContent = 'Hatalı PIN, tekrar deneyin.';
+        spring(document.getElementById('pin-dots'), { x: [0, -8, 8, -6, 6, 0] }, { duration: 0.34 });
+        setTimeout(() => {
+          appState.enteredPin = '';
+          updatePinDots();
+        }, 350);
+      }
+    }
+  }
+
+  function loginUser(user) {
+    appState.currentUser = user;
+    safeSet(LS_SESSION_KEY, user.id);
+    document.getElementById('login-screen').classList.add('hidden');
+    document.getElementById('app-shell').classList.remove('hidden');
+    spring(document.getElementById('app-shell'), { opacity: [0, 1] }, { duration: 0.26 });
+    renderAll();
+    staggerIn(document.querySelectorAll('#dashboard-bento > *, .cat-section'));
+  }
+
+  function logoutUser() {
+    appState.currentUser = null;
+    appState.selectedLoginStaffId = null;
+    appState.enteredPin = '';
+    appState.shiftEditStandard = false;
+    safeRemove(LS_SESSION_KEY);
+    document.getElementById('pin-box').classList.add('hidden');
+    document.getElementById('app-shell').classList.add('hidden');
+    document.getElementById('login-screen').classList.remove('hidden');
+    renderLoginStaff();
+    spring(document.getElementById('login-card'), { opacity: [0, 1], scale: [0.97, 1] }, { duration: 0.28 });
+  }
+
+  // ============================================================
+  // PINNED ANNOUNCEMENT (Visible to everyone, editable by Admin)
+  // ============================================================
+  function renderPinnedBanner() {
+    const slot = document.getElementById('pinned-slot');
+    if (!slot) return;
+    const notice = appState.settings.pinned_notice;
+    const isAdmin = !!appState.currentUser?.is_admin;
+
+    if (notice && notice.text) {
+      slot.innerHTML = `
+        <div class="pinned-banner">
+          <div class="pinned-left">
+            <div class="pinned-icon-wrap">${ICONS.pin}</div>
+            <div style="min-width:0; flex:1;">
+              <div class="pinned-kicker">
+                <span>Sabit Duyuru</span>
+                <span class="pinned-meta">&middot; ${escapeHtml(notice.pinned_by || 'Yönetici')}${notice.pinned_at ? ' · ' + fmtTime(notice.pinned_at) : ''}</span>
+              </div>
+              <p class="pinned-text">${escapeHtml(notice.text)}</p>
+            </div>
+          </div>
+          ${isAdmin ? `
+            <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
+              <button type="button" id="btn-edit-pin" class="task-mini-btn" title="Duyuruyu düzenle">${ICONS.edit}</button>
+              <button type="button" id="btn-unpin" class="task-mini-btn del" title="Sabiti kaldır">${ICONS.x}</button>
+            </div>
+          ` : ''}
+        </div>
+      `;
+      if (isAdmin) {
+        document.getElementById('btn-edit-pin').onclick = openPinModal;
+        document.getElementById('btn-unpin').onclick = () => clearPinnedNotice();
+      }
+    } else if (isAdmin) {
+      slot.innerHTML = `
+        <button type="button" id="btn-add-pin" class="pinned-empty-bar">
+          ${ICONS.pin}
+          <span>Panoya sabit duyuru ekle (tüm çalışanlar görür)</span>
+        </button>
+      `;
+      document.getElementById('btn-add-pin').onclick = openPinModal;
+    } else {
+      slot.innerHTML = '';
+    }
+  }
+
+  function openPinModal() {
+    const notice = appState.settings.pinned_notice;
+    document.getElementById('pin-text-in').value = notice?.text || '';
+    document.getElementById('btn-clear-pin-modal').classList.toggle('hidden', !notice?.text);
+    openModal('modal-pin');
+    document.getElementById('pin-text-in').focus();
+  }
+
+  async function setPinnedNotice(text) {
+    if (!appState.currentUser?.is_admin) return;
+    const clean = text.trim();
+    if (!clean) return;
+    await saveSetting('pinned_notice', {
+      text: clean,
+      pinned_by: appState.currentUser.name,
+      pinned_at: new Date().toISOString()
+    });
+    renderPinnedBanner();
+    showToast('Duyuru Sabitlendi', 'Tüm çalışanların panelinde görünüyor.', 'success');
+  }
+
+  async function clearPinnedNotice() {
+    if (!appState.currentUser?.is_admin) return;
+    await saveSetting('pinned_notice', null);
+    renderPinnedBanner();
+    showToast('Sabit Kaldırıldı', 'Duyuru panodan kaldırıldı.');
+  }
+
+  // ============================================================
+  // WEEKLY 2-PERSON OVAL SHIFT SCHEDULE (4.5 / 2.5 Standard + Overrides)
+  // ============================================================
+  function getShiftStandard() {
+    if (!appState.settings.shift_standard) {
+      appState.settings.shift_standard = createDefaultShiftStandard();
+    }
+    return appState.settings.shift_standard;
+  }
+
+  function getViewedWeekMonday() {
+    const mon = getMondayOfDate(new Date());
+    mon.setDate(mon.getDate() + appState.shiftWeekOffset * 7);
+    return mon;
+  }
+
+  function getStandardTemplateForMonday(mondayDate) {
+    const std = getShiftStandard();
+    const anchor = parseISODate(std.anchorWeekStart || toISODate(getMondayOfDate(new Date())));
+    const diffWeeks = Math.round((mondayDate.getTime() - anchor.getTime()) / (7 * 86400000));
+    const isWeekA = ((diffWeeks % 2) + 2) % 2 === 0;
+    return {
+      pattern: isWeekA ? 'A' : 'B',
+      days: cloneData(isWeekA ? std.weekA : std.weekB)
+    };
+  }
+
+  function getActiveWeekShift(mondayDate) {
+    const mondayKey = toISODate(mondayDate);
+    const overrideKey = `shift_override_${mondayKey}`;
+    const override = appState.settings[overrideKey];
+    const base = getStandardTemplateForMonday(mondayDate);
+    if (override && Array.isArray(override.days) && override.days.length === 7) {
+      return {
+        mondayKey,
+        overrideKey,
+        isOverride: true,
+        pattern: base.pattern,
+        days: cloneData(override.days)
+      };
+    }
+    return {
+      mondayKey,
+      overrideKey,
+      isOverride: false,
+      pattern: base.pattern,
+      days: base.days
+    };
+  }
+
+  function countDays(days) {
+    let halfA = 0;
+    let halfB = 0;
+    days.forEach(d => {
+      if (d.am === 'A') halfA++; else if (d.am === 'B') halfB++;
+      if (d.pm === 'A') halfA++; else if (d.pm === 'B') halfB++;
+    });
+    return {
+      daysA: (halfA / 2).toFixed(halfA % 2 ? 1 : 0),
+      daysB: (halfB / 2).toFixed(halfB % 2 ? 1 : 0),
+      rawA: halfA / 2,
+      rawB: halfB / 2
+    };
+  }
+
+  function formatWeekRange(mondayDate) {
+    const sun = new Date(mondayDate);
+    sun.setDate(sun.getDate() + 6);
+    const m1 = mondayDate.toLocaleDateString('tr-TR', { month: 'short' });
+    const m2 = sun.toLocaleDateString('tr-TR', { month: 'short' });
+    if (m1 === m2) return `${mondayDate.getDate()}–${sun.getDate()} ${m1}`;
+    return `${mondayDate.getDate()} ${m1} – ${sun.getDate()} ${m2}`;
+  }
+
+  function renderShiftSchedule() {
+    const root = document.getElementById('shift-card-root');
+    if (!root) return;
+    const isAdmin = !!appState.currentUser?.is_admin;
+    const std = getShiftStandard();
+
+    const monday = getViewedWeekMonday();
+    const weekData = getActiveWeekShift(monday);
+    const editingStandard = isAdmin && appState.shiftEditStandard;
+
+    const displayedDays = editingStandard
+      ? (appState.shiftStandardTab === 'A' ? std.weekA : std.weekB)
+      : weekData.days;
+
+    const totals = countDays(displayedDays);
+    const todayKey = toISODate(new Date());
+
+    const offsetLabel = appState.shiftWeekOffset === 0
+      ? 'Bu Hafta'
+      : appState.shiftWeekOffset === 1
+      ? 'Gelecek Hafta'
+      : appState.shiftWeekOffset === -1
+      ? 'Geçen Hafta'
+      : formatWeekRange(monday);
+
+    const badgeHtml = editingStandard
+      ? `<span class="shift-week-badge standard-mode">Genel Standart · Hafta ${appState.shiftStandardTab}</span>`
+      : weekData.isOverride
+      ? `<span class="shift-week-badge override">Özel Düzenleme</span>`
+      : `<span class="shift-week-badge">${offsetLabel} · ${formatWeekRange(monday)}</span>`;
+
+    const staffOptions = appState.staff.map(s => s.name);
+    if (!staffOptions.includes(std.personAName)) staffOptions.push(std.personAName);
+    if (!staffOptions.includes(std.personBName)) staffOptions.push(std.personBName);
+
+    root.innerHTML = `
+      <div class="shift-top">
+        <div class="shift-title-row">
+          <h3 class="shift-title">Haftalık Vardiya</h3>
+          ${badgeHtml}
+        </div>
+        <div class="shift-controls">
+          ${!editingStandard ? `
+            <button type="button" class="shift-nav-btn" id="shift-prev" title="Önceki hafta">${ICONS.chevLeft}</button>
+            <button type="button" class="shift-nav-btn ${appState.shiftWeekOffset === 0 ? 'active' : ''}" id="shift-now">Bu Hafta</button>
+            <button type="button" class="shift-nav-btn" id="shift-next" title="Gelecek hafta">${ICONS.chevRight}</button>
+            ${isAdmin && weekData.isOverride ? `
+              <button type="button" class="shift-nav-btn" id="shift-reset-week" title="Bu haftayı genel standarta döndür">${ICONS.rotate}<span>Standart</span></button>
+            ` : ''}
+          ` : `
+            <button type="button" class="shift-nav-btn ${appState.shiftStandardTab === 'A' ? 'active' : ''}" id="std-tab-a">Hafta A</button>
+            <button type="button" class="shift-nav-btn ${appState.shiftStandardTab === 'B' ? 'active' : ''}" id="std-tab-b">Hafta B</button>
+            <button type="button" class="shift-nav-btn" id="std-mirror" title="Hafta A'yı ters çevirip Hafta B'ye uygula">${ICONS.swap}<span>A/B Eşitle</span></button>
+          `}
+          ${isAdmin ? `
+            <button type="button" class="shift-nav-btn ${editingStandard ? 'active' : ''}" id="shift-toggle-std" title="Genel 4.5 / 2.5 standardını düzenle">
+              ${ICONS.sliders}
+              <span>${editingStandard ? 'Tamam' : 'Standart'}</span>
+            </button>
+          ` : ''}
         </div>
       </div>
-    </button>
-  `).join('');
 
-  grid.querySelectorAll('.staff-pick').forEach(btn => {
-    btn.onclick = () => {
-      const user = appState.staff.find(u => u.id === btn.dataset.uid)
-        || appState.staff.find(u => u.name === btn.dataset.uname);
-      if (!user) { renderLoginStaff(); return; }
-      appState.selectedLoginStaffId = user.id;
-      appState.enteredPin = '';
-      document.getElementById('pin-error').textContent = '';
-      renderLoginStaff();
-      const pinBox = document.getElementById('pin-box');
-      pinBox.classList.remove('hidden');
-      document.getElementById('pin-prompt').textContent = `${user.name} için 4 haneli PIN girin`;
-      updatePinDots();
-      spring(pinBox, { opacity: [0, 1], y: [8, 0] }, { duration: 0.25 });
-    };
-  });
-}
+      <div class="shift-legend">
+        <div class="shift-workers">
+          <span class="worker-pill">
+            <span class="worker-swatch" style="background:${escapeHtml(std.colorA)};"></span>
+            <span>${escapeHtml(std.personAName)}</span>
+            <span class="worker-days tabular">${totals.daysA} gün</span>
+          </span>
+          <span class="worker-pill">
+            <span class="worker-swatch" style="background:${escapeHtml(std.colorB)};"></span>
+            <span>${escapeHtml(std.personBName)}</span>
+            <span class="worker-days tabular">${totals.daysB} gün</span>
+          </span>
+        </div>
+        <div class="shift-axis-hint">
+          <span>${ICONS.sun} Üst: Sabah</span>
+          <span>${ICONS.moon} Alt: Akşam</span>
+        </div>
+      </div>
 
-function updatePinDots() {
-  const dots = document.querySelectorAll('#pin-dots .pin-dot');
-  dots.forEach((d, idx) => d.classList.toggle('filled', idx < appState.enteredPin.length));
-}
+      <div class="shift-ovals-grid">
+        ${displayedDays.map((day, idx) => {
+          const dt = new Date(monday);
+          dt.setDate(dt.getDate() + idx);
+          const isToday = !editingStandard && toISODate(dt) === todayKey;
 
-function handlePinInput(digit) {
-  if (!appState.selectedLoginStaffId || appState.enteredPin.length >= 4) return;
-  appState.enteredPin += digit;
-  updatePinDots();
-  document.getElementById('pin-error').textContent = '';
+          const amBg = day.am === 'A' ? std.colorA : day.am === 'B' ? std.colorB : '';
+          const pmBg = day.pm === 'A' ? std.colorA : day.pm === 'B' ? std.colorB : '';
+          const amTxt = day.am === 'A' ? firstLetter(std.personAName) : day.am === 'B' ? firstLetter(std.personBName) : '';
+          const pmTxt = day.pm === 'A' ? firstLetter(std.personAName) : day.pm === 'B' ? firstLetter(std.personBName) : '';
 
-  if (appState.enteredPin.length === 4) {
-    const user = appState.staff.find(u => u.id === appState.selectedLoginStaffId);
-    if (user && String(user.pin) === appState.enteredPin) {
-      loginUser(user);
+          const amTitle = `${DAY_FULL[idx]} Sabah: ${day.am === 'A' ? std.personAName : day.am === 'B' ? std.personBName : 'Boş'}`;
+          const pmTitle = `${DAY_FULL[idx]} Akşam: ${day.pm === 'A' ? std.personAName : day.pm === 'B' ? std.personBName : 'Boş'}`;
+
+          return `
+            <div class="shift-day-col ${isToday ? 'today' : ''}">
+              <div class="shift-day-head">
+                <div class="shift-day-name">${DAY_SHORT[idx]}</div>
+                ${!editingStandard ? `<div class="shift-day-num tabular">${dt.getDate()}</div>` : ''}
+              </div>
+              <div class="shift-oval">
+                <button type="button" class="shift-half am ${day.am ? '' : 'empty'} ${isAdmin ? 'editable' : ''}"
+                  data-day-idx="${idx}" data-slot="am" title="${escapeHtml(amTitle)}"
+                  style="${amBg ? `background:${escapeHtml(amBg)};` : ''}">
+                  ${amTxt}
+                </button>
+                <button type="button" class="shift-half pm ${day.pm ? '' : 'empty'} ${isAdmin ? 'editable' : ''}"
+                  data-day-idx="${idx}" data-slot="pm" title="${escapeHtml(pmTitle)}"
+                  style="${pmBg ? `background:${escapeHtml(pmBg)};` : ''}">
+                  ${pmTxt}
+                </button>
+              </div>
+              ${isToday ? '<span class="shift-today-dot" aria-label="Bugün"></span>' : '<span style="height:5px;"></span>'}
+            </div>
+          `;
+        }).join('')}
+      </div>
+
+      ${editingStandard ? `
+        <div class="shift-standard-bar">
+          <div class="shift-select-row">
+            <label style="display:inline-flex; align-items:center; gap:5px; font-weight:700;">
+              <span class="worker-swatch" style="background:${escapeHtml(std.colorA)};"></span>
+              <select id="std-person-a" class="mini-select">
+                ${staffOptions.map(n => `<option value="${escapeHtml(n)}" ${n === std.personAName ? 'selected' : ''}>${escapeHtml(n)}</option>`).join('')}
+              </select>
+              <select id="std-color-a" class="mini-select">
+                ${SHIFT_PALETTE.map(c => `<option value="${c.hex}" ${c.hex === std.colorA ? 'selected' : ''}>${c.name}</option>`).join('')}
+              </select>
+            </label>
+            <label style="display:inline-flex; align-items:center; gap:5px; font-weight:700;">
+              <span class="worker-swatch" style="background:${escapeHtml(std.colorB)};"></span>
+              <select id="std-person-b" class="mini-select">
+                ${staffOptions.map(n => `<option value="${escapeHtml(n)}" ${n === std.personBName ? 'selected' : ''}>${escapeHtml(n)}</option>`).join('')}
+              </select>
+              <select id="std-color-b" class="mini-select">
+                ${SHIFT_PALETTE.map(c => `<option value="${c.hex}" ${c.hex === std.colorB ? 'selected' : ''}>${c.name}</option>`).join('')}
+              </select>
+            </label>
+          </div>
+          <span style="color:var(--text-muted); font-size:0.72rem;">Standart döngü: 4.5 gün / 2.5 gün</span>
+        </div>
+      ` : `
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:0.71rem; color:var(--text-soft);">
+          <span>${isAdmin ? 'Bu haftaya özel değiştirmek için sabah/akşam yarılarına dokunun' : 'Dönüşümlü 4.5 / 2.5 gün vardiya düzeni'}</span>
+          <span class="tabular" style="font-weight:700;">${weekData.isOverride ? 'Özel Hafta' : `Standart ${weekData.pattern}`}</span>
+        </div>
+      `}
+    `;
+
+    // Wire shift interactions
+    if (!editingStandard) {
+      document.getElementById('shift-prev').onclick = () => { appState.shiftWeekOffset--; renderShiftSchedule(); };
+      document.getElementById('shift-now').onclick = () => { appState.shiftWeekOffset = 0; renderShiftSchedule(); };
+      document.getElementById('shift-next').onclick = () => { appState.shiftWeekOffset++; renderShiftSchedule(); };
+      const resetBtn = document.getElementById('shift-reset-week');
+      if (resetBtn) {
+        resetBtn.onclick = async () => {
+          await saveSetting(weekData.overrideKey, null);
+          renderShiftSchedule();
+          showToast('Standarta Dönüldü', `${formatWeekRange(monday)} genel standarta sıfırlandı.`, 'success');
+        };
+      }
     } else {
-      document.getElementById('pin-error').textContent = 'Hatalı PIN, tekrar deneyin.';
-      spring(document.getElementById('pin-dots'), { x: [0, -8, 8, -6, 6, 0] }, { duration: 0.35 });
-      setTimeout(() => {
-        appState.enteredPin = '';
-        updatePinDots();
-      }, 360);
+      document.getElementById('std-tab-a').onclick = () => { appState.shiftStandardTab = 'A'; renderShiftSchedule(); };
+      document.getElementById('std-tab-b').onclick = () => { appState.shiftStandardTab = 'B'; renderShiftSchedule(); };
+      document.getElementById('std-mirror').onclick = async () => {
+        const nextStd = cloneData(getShiftStandard());
+        nextStd.weekB = nextStd.weekA.map(d => ({
+          am: d.am === 'A' ? 'B' : d.am === 'B' ? 'A' : null,
+          pm: d.pm === 'A' ? 'B' : d.pm === 'B' ? 'A' : null
+        }));
+        await saveSetting('shift_standard', nextStd);
+        renderShiftSchedule();
+        showToast('Hafta B Eşitlendi', 'Hafta A ters çevrilerek Hafta B güncellendi.', 'success');
+      };
+      ['std-person-a', 'std-person-b', 'std-color-a', 'std-color-b'].forEach(id => {
+        const sel = document.getElementById(id);
+        if (sel) {
+          sel.onchange = async () => {
+            const nextStd = cloneData(getShiftStandard());
+            nextStd.personAName = document.getElementById('std-person-a').value;
+            nextStd.personBName = document.getElementById('std-person-b').value;
+            nextStd.colorA = document.getElementById('std-color-a').value;
+            nextStd.colorB = document.getElementById('std-color-b').value;
+            await saveSetting('shift_standard', nextStd);
+            renderShiftSchedule();
+          };
+        }
+      });
     }
+
+    const toggleStdBtn = document.getElementById('shift-toggle-std');
+    if (toggleStdBtn) {
+      toggleStdBtn.onclick = () => {
+        appState.shiftEditStandard = !appState.shiftEditStandard;
+        renderShiftSchedule();
+      };
+    }
+
+    // Half-oval click handlers
+    root.querySelectorAll('.shift-half').forEach(btn => {
+      btn.onclick = async () => {
+        const idx = Number(btn.dataset.dayIdx);
+        const slot = btn.dataset.slot; // 'am' | 'pm'
+        if (!isAdmin) {
+          const d = displayedDays[idx];
+          const amName = d.am === 'A' ? std.personAName : d.am === 'B' ? std.personBName : 'Boş';
+          const pmName = d.pm === 'A' ? std.personAName : d.pm === 'B' ? std.personBName : 'Boş';
+          showToast(DAY_FULL[idx], `Sabah: ${amName} · Akşam: ${pmName}`);
+          return;
+        }
+
+        const cycle = (val) => (val === 'A' ? 'B' : val === 'B' ? null : 'A');
+        playTone('check');
+
+        if (editingStandard) {
+          const nextStd = cloneData(getShiftStandard());
+          const targetArr = appState.shiftStandardTab === 'A' ? nextStd.weekA : nextStd.weekB;
+          targetArr[idx][slot] = cycle(targetArr[idx][slot]);
+          await saveSetting('shift_standard', nextStd);
+        } else {
+          // Per-week override — general standard stays untouched!
+          const daysCopy = cloneData(weekData.days);
+          daysCopy[idx][slot] = cycle(daysCopy[idx][slot]);
+          await saveSetting(weekData.overrideKey, { days: daysCopy });
+        }
+
+        renderShiftSchedule();
+        const refreshed = root.querySelector(`.shift-half[data-day-idx="${idx}"][data-slot="${slot}"]`);
+        if (refreshed) spring(refreshed, { scale: [0.88, 1.06, 1] }, { duration: 0.28 });
+      };
+    });
   }
-}
 
-function loginUser(user) {
-  appState.currentUser = user;
-  try { localStorage.setItem(LS_SESSION_KEY, user.id); } catch {}
-  document.getElementById('login-screen').classList.add('hidden');
-  document.getElementById('app-shell').classList.remove('hidden');
-  spring(document.getElementById('app-shell'), { opacity: [0, 1] }, { duration: 0.28 });
-  renderAll();
-}
+  // ============================================================
+  // TASK COMPLETION, ADD & ADMIN-ONLY DELETE
+  // ============================================================
+  function getCompletion(task, date = new Date()) {
+    const key = getPeriodKey(task.frequency, date);
+    return appState.completions.find(c => c.task_id === task.id && c.period_key === key) || null;
+  }
 
-function logoutUser() {
-  appState.currentUser = null;
-  appState.selectedLoginStaffId = null;
-  appState.enteredPin = '';
-  localStorage.removeItem(LS_SESSION_KEY);
-  document.getElementById('pin-box').classList.add('hidden');
-  document.getElementById('app-shell').classList.add('hidden');
-  document.getElementById('login-screen').classList.remove('hidden');
-  renderLoginStaff();
-  spring(document.getElementById('login-card'), { opacity: [0, 1], scale: [0.97, 1] }, { duration: 0.26 });
-}
+  async function toggleTask(taskId, btnEl = null) {
+    const task = appState.tasks.find(t => t.id === taskId);
+    if (!task || !appState.currentUser) return;
 
-// ============================================================
-// TASK COMPLETION HELPERS
-// ============================================================
-function getCompletion(task, date = new Date()) {
-  const key = getPeriodKey(task.frequency, date);
-  return appState.completions.find(c => c.task_id === task.id && c.period_key === key) || null;
-}
+    const period_key = getPeriodKey(task.frequency);
+    const existing = appState.completions.find(c => c.task_id === taskId && c.period_key === period_key);
 
-async function toggleTask(taskId, btnEl = null) {
-  const task = appState.tasks.find(t => t.id === taskId);
-  if (!task || !appState.currentUser) return;
-
-  const period_key = getPeriodKey(task.frequency);
-  const existing = appState.completions.find(c => c.task_id === taskId && c.period_key === period_key);
-
-  if (existing) {
-    appState.completions = appState.completions.filter(c => c !== existing);
-    if (appState.mode === 'cloud') {
-      await supabase.from('zeyn_completions').delete().eq('task_id', taskId).eq('period_key', period_key);
+    if (existing) {
+      appState.completions = appState.completions.filter(c => c !== existing);
+      if (appState.mode === 'cloud') {
+        await supabase.from('zeyn_completions').delete().eq('task_id', taskId).eq('period_key', period_key);
+      } else {
+        persistLocalData();
+      }
     } else {
-      persistLocalData();
-    }
-  } else {
-    const newComp = {
-      id: 'c-' + Date.now(),
-      task_id: taskId,
-      period_key,
-      completed_by: appState.currentUser.name,
-      completed_at: new Date().toISOString()
-    };
-    appState.completions.push(newComp);
-    playTone('check');
-    if (btnEl) {
-      spring(btnEl, { scale: [1, 1.28, 0.94, 1], rotate: [0, -6, 4, 0] }, { duration: 0.36 });
-    }
-    if (appState.mode === 'cloud') {
-      await supabase.from('zeyn_completions').upsert({
+      const newComp = {
+        id: 'c-' + Date.now(),
         task_id: taskId,
         period_key,
-        completed_by: appState.currentUser.name
-      }, { onConflict: 'task_id,period_key' });
-    } else {
-      persistLocalData();
+        completed_by: appState.currentUser.name,
+        completed_at: new Date().toISOString()
+      };
+      appState.completions.push(newComp);
+      playTone('check');
+      if (btnEl) {
+        btnEl.classList.add('just-checked');
+        spring(btnEl, { scale: [1, 1.26, 0.94, 1], rotate: [0, -6, 3, 0] }, { duration: 0.34 });
+      }
+      if (appState.mode === 'cloud') {
+        await supabase.from('zeyn_completions').upsert({
+          task_id: taskId,
+          period_key,
+          completed_by: appState.currentUser.name
+        }, { onConflict: 'task_id,period_key' });
+      } else {
+        persistLocalData();
+      }
     }
-  }
-  renderHero();
-  renderTasks();
-  if (appState.activeView === 'calendar') renderCalendar();
-}
-
-async function addTask({ title, description, category, frequency, urgent }) {
-  const taskObj = {
-    id: crypto.randomUUID ? crypto.randomUUID() : 't-' + Date.now(),
-    category,
-    title: title.trim(),
-    description: description.trim() || 'Ekip tarafından eklendi.',
-    frequency,
-    urgent: !!urgent,
-    created_by: appState.currentUser.name,
-    created_at: new Date().toISOString()
-  };
-
-  if (appState.mode === 'cloud') {
-    const { data, error } = await supabase.from('zeyn_tasks').insert({
-      category: taskObj.category,
-      title: taskObj.title,
-      description: taskObj.description,
-      frequency: taskObj.frequency,
-      urgent: taskObj.urgent,
-      created_by: taskObj.created_by
-    }).select().single();
-    if (error) { showToast('Görev eklenemedi', error.message, 'danger'); return; }
-    if (data && !appState.tasks.some(t => t.id === data.id)) appState.tasks.unshift(data);
-  } else {
-    appState.tasks.unshift(taskObj);
-    persistLocalData();
+    renderHero();
+    renderTasks();
+    if (appState.activeView === 'calendar') renderCalendar();
   }
 
-  if (urgent) {
-    await sendChatMessage(`🚨 Acil Görev Eklendi: "${taskObj.title}" — ${taskObj.description}`);
-  }
-  showToast('Görev Eklendi ✨', taskObj.title, 'success');
-  renderAll();
-}
+  async function addTask({ title, description, category, frequency, urgent }) {
+    const taskObj = {
+      id: (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : 't-' + Date.now(),
+      category,
+      title: title.trim(),
+      description: description.trim() || 'Ekip tarafından eklendi.',
+      frequency,
+      urgent: !!urgent,
+      created_by: appState.currentUser.name,
+      created_at: new Date().toISOString()
+    };
 
-async function deleteTask(taskId) {
-  const idx = appState.tasks.findIndex(t => t.id === taskId);
-  if (idx === -1) return;
-  const removed = appState.tasks[idx];
-  const removedComps = appState.completions.filter(c => c.task_id === taskId);
-
-  appState.tasks.splice(idx, 1);
-  appState.completions = appState.completions.filter(c => c.task_id !== taskId);
-
-  if (appState.mode === 'cloud') {
-    await supabase.from('zeyn_tasks').delete().eq('id', taskId);
-  } else {
-    persistLocalData();
-  }
-
-  renderAll();
-  showToast('Görev Silindi', `"${removed.title}" listeden kaldırıldı.`, 'danger', async () => {
-    // Undo deletion
     if (appState.mode === 'cloud') {
-      const { data } = await supabase.from('zeyn_tasks').insert({
-        category: removed.category,
-        title: removed.title,
-        description: removed.description,
-        frequency: removed.frequency,
-        urgent: removed.urgent,
-        created_by: removed.created_by
+      const { data, error } = await supabase.from('zeyn_tasks').insert({
+        category: taskObj.category,
+        title: taskObj.title,
+        description: taskObj.description,
+        frequency: taskObj.frequency,
+        urgent: taskObj.urgent,
+        created_by: taskObj.created_by
       }).select().single();
-      if (data) appState.tasks.splice(idx, 0, data);
+      if (error) { showToast('Görev eklenemedi', error.message, 'danger'); return; }
+      if (data && !appState.tasks.some(t => t.id === data.id)) appState.tasks.unshift(data);
     } else {
-      appState.tasks.splice(idx, 0, removed);
-      appState.completions.push(...removedComps);
+      appState.tasks.unshift(taskObj);
       persistLocalData();
     }
+
+    if (urgent) {
+      await sendChatMessage(`Acil Görev: "${taskObj.title}" — ${taskObj.description}`);
+    }
+    showToast('Görev Eklendi', taskObj.title, 'success');
     renderAll();
-  });
-}
+  }
 
-// ============================================================
-// CHAT ENGINE
-// ============================================================
-async function sendChatMessage(text) {
-  const clean = text.trim();
-  if (!clean || !appState.currentUser) return;
-
-  const msg = {
-    id: crypto.randomUUID ? crypto.randomUUID() : 'm-' + Date.now(),
-    sender_name: appState.currentUser.name,
-    sender_role: appState.currentUser.role_title,
-    content: clean,
-    created_at: new Date().toISOString()
-  };
-
-  if (appState.mode === 'cloud') {
-    const { data, error } = await supabase.from('zeyn_messages').insert({
-      sender_name: msg.sender_name,
-      sender_role: msg.sender_role,
-      content: msg.content
-    }).select().single();
-    if (!error && data && !appState.messages.some(m => m.id === data.id)) {
-      appState.messages.push(data);
+  // Strictly Admin-Only Task Deletion
+  async function deleteTask(taskId) {
+    if (!appState.currentUser?.is_admin) {
+      showToast('Yetki Gerekli', 'Görev silme işlemi yalnızca Kafe Adminine açıktır.', 'danger');
+      return;
     }
-  } else {
-    appState.messages.push(msg);
-    persistLocalData();
-  }
-  renderChat();
-}
+    const idx = appState.tasks.findIndex(t => t.id === taskId);
+    if (idx === -1) return;
+    const removed = appState.tasks[idx];
+    const removedComps = appState.completions.filter(c => c.task_id === taskId);
 
-// ============================================================
-// ADMIN STAFF MANAGEMENT (Add / Delete / Reset PIN)
-// ============================================================
-async function addStaffMember({ name, role_title, pin, is_admin }) {
-  if (!appState.currentUser?.is_admin) return;
-  const color = AVATAR_COLORS[appState.staff.length % AVATAR_COLORS.length];
-  const userObj = {
-    id: crypto.randomUUID ? crypto.randomUUID() : 'u-' + Date.now(),
-    name: name.trim(),
-    role_title: role_title.trim() || 'Barista',
-    pin: String(pin).trim(),
-    is_admin: !!is_admin,
-    avatar_color: color
-  };
+    appState.tasks.splice(idx, 1);
+    appState.completions = appState.completions.filter(c => c.task_id !== taskId);
 
-  if (appState.mode === 'cloud') {
-    const { data, error } = await supabase.from('zeyn_staff').insert({
-      name: userObj.name,
-      role_title: userObj.role_title,
-      pin: userObj.pin,
-      is_admin: userObj.is_admin,
-      avatar_color: userObj.avatar_color
-    }).select().single();
-    if (error) { showToast('Eklenemedi', error.message, 'danger'); return; }
-    if (data && !appState.staff.some(s => s.id === data.id)) appState.staff.push(data);
-  } else {
-    appState.staff.push(userObj);
-    persistLocalData();
-  }
-  showToast('Çalışan Eklendi 👤', `${userObj.name} (PIN: ${userObj.pin})`, 'success');
-  renderTeam();
-}
-
-async function deleteStaffMember(uid) {
-  if (!appState.currentUser?.is_admin) return;
-  const target = appState.staff.find(u => u.id === uid);
-  if (!target) return;
-  if (target.id === appState.currentUser.id) {
-    showToast('İşlem Engellendi', 'Aktif oturumdaki kendi hesabınızı silemezsiniz.', 'danger');
-    return;
-  }
-  const adminCount = appState.staff.filter(u => u.is_admin).length;
-  if (target.is_admin && adminCount <= 1) {
-    showToast('İşlem Engellendi', 'Sistemde en az 1 Kafe Admini kalmalıdır.', 'danger');
-    return;
-  }
-
-  const targetIndex = appState.staff.findIndex(u => u.id === uid);
-  appState.staff = appState.staff.filter(u => u.id !== uid);
-  if (appState.mode === 'cloud') {
-    await supabase.from('zeyn_staff').delete().eq('id', uid);
-  } else {
-    persistLocalData();
-  }
-  renderTeam();
-  showToast('Kullanıcı Silindi', `${target.name} ekipten çıkarıldı.`, 'danger', async () => {
     if (appState.mode === 'cloud') {
-      const { data } = await supabase.from('zeyn_staff').insert({
-        name: target.name,
-        role_title: target.role_title,
-        pin: target.pin,
-        is_admin: target.is_admin,
-        avatar_color: target.avatar_color
-      }).select().single();
-      if (data) appState.staff.splice(targetIndex, 0, data);
+      await supabase.from('zeyn_tasks').delete().eq('id', taskId);
     } else {
-      appState.staff.splice(targetIndex, 0, target);
+      persistLocalData();
+    }
+
+    renderAll();
+    showToast('Görev Silindi', `"${removed.title}" listeden kaldırıldı.`, 'danger', async () => {
+      if (appState.mode === 'cloud') {
+        const { data } = await supabase.from('zeyn_tasks').insert({
+          category: removed.category,
+          title: removed.title,
+          description: removed.description,
+          frequency: removed.frequency,
+          urgent: removed.urgent,
+          created_by: removed.created_by
+        }).select().single();
+        if (data) appState.tasks.splice(idx, 0, data);
+      } else {
+        appState.tasks.splice(idx, 0, removed);
+        appState.completions.push(...removedComps);
+        persistLocalData();
+      }
+      renderAll();
+    });
+  }
+
+  // ============================================================
+  // CHAT ENGINE (Clean + 02:00 AM New Day Divider + Admin Pin)
+  // ============================================================
+  async function sendChatMessage(text) {
+    const clean = text.trim();
+    if (!clean || !appState.currentUser) return;
+
+    const msg = {
+      id: (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : 'm-' + Date.now(),
+      sender_name: appState.currentUser.name,
+      sender_role: appState.currentUser.role_title,
+      content: clean,
+      created_at: new Date().toISOString()
+    };
+
+    if (appState.mode === 'cloud') {
+      const { data, error } = await supabase.from('zeyn_messages').insert({
+        sender_name: msg.sender_name,
+        sender_role: msg.sender_role,
+        content: msg.content
+      }).select().single();
+      if (!error && data && !appState.messages.some(m => m.id === data.id)) {
+        appState.messages.push(data);
+      }
+    } else {
+      appState.messages.push(msg);
+      persistLocalData();
+    }
+    renderChat(true);
+  }
+
+  // ============================================================
+  // ADMIN STAFF MANAGEMENT
+  // ============================================================
+  async function addStaffMember({ name, role_title, pin, is_admin }) {
+    if (!appState.currentUser?.is_admin) return;
+    const color = AVATAR_COLORS[appState.staff.length % AVATAR_COLORS.length];
+    const userObj = {
+      id: (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : 'u-' + Date.now(),
+      name: name.trim(),
+      role_title: role_title.trim() || 'Barista',
+      pin: String(pin).trim(),
+      is_admin: !!is_admin,
+      avatar_color: color
+    };
+
+    if (appState.mode === 'cloud') {
+      const { data, error } = await supabase.from('zeyn_staff').insert({
+        name: userObj.name,
+        role_title: userObj.role_title,
+        pin: userObj.pin,
+        is_admin: userObj.is_admin,
+        avatar_color: userObj.avatar_color
+      }).select().single();
+      if (error) { showToast('Eklenemedi', error.message, 'danger'); return; }
+      if (data && !appState.staff.some(s => s.id === data.id)) appState.staff.push(data);
+    } else {
+      appState.staff.push(userObj);
+      persistLocalData();
+    }
+    showToast('Çalışan Eklendi', `${userObj.name} (PIN: ${userObj.pin})`, 'success');
+    renderTeam();
+    renderShiftSchedule();
+  }
+
+  async function deleteStaffMember(uid) {
+    if (!appState.currentUser?.is_admin) return;
+    const target = appState.staff.find(u => u.id === uid);
+    if (!target) return;
+    if (target.id === appState.currentUser.id) {
+      showToast('İşlem Engellendi', 'Aktif oturumdaki kendi hesabınızı silemezsiniz.', 'danger');
+      return;
+    }
+    const adminCount = appState.staff.filter(u => u.is_admin).length;
+    if (target.is_admin && adminCount <= 1) {
+      showToast('İşlem Engellendi', 'Sistemde en az 1 Kafe Admini kalmalıdır.', 'danger');
+      return;
+    }
+
+    const targetIndex = appState.staff.findIndex(u => u.id === uid);
+    appState.staff = appState.staff.filter(u => u.id !== uid);
+    if (appState.mode === 'cloud') {
+      await supabase.from('zeyn_staff').delete().eq('id', uid);
+    } else {
       persistLocalData();
     }
     renderTeam();
-  });
-}
-
-// ============================================================
-// RENDERING
-// ============================================================
-function renderHero() {
-  if (!appState.currentUser) return;
-  const total = appState.tasks.length;
-  const doneCount = appState.tasks.filter(t => !!getCompletion(t)).length;
-  const left = Math.max(0, total - doneCount);
-  const pct = total ? Math.round((doneCount / total) * 100) : 0;
-
-  const circ = 163.36;
-  document.getElementById('progress-ring-fg').style.strokeDashoffset = circ - (circ * pct) / 100;
-  document.getElementById('hero-percent').textContent = `${pct}%`;
-
-  const hr = new Date().getHours();
-  const greet = hr < 12 ? 'Günaydın' : hr < 18 ? 'İyi vardiyalar' : 'İyi akşamlar';
-  document.getElementById('hero-greeting').textContent = `${greet}, ${appState.currentUser.name} ☕`;
-  document.getElementById('hero-sub').textContent = new Date().toLocaleDateString('tr-TR', {
-    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
-  });
-
-  document.getElementById('header-user-line').textContent =
-    `${appState.currentUser.name} • ${appState.currentUser.is_admin ? '👑 Kafe Admini' : appState.currentUser.role_title}`;
-
-  document.getElementById('stat-done').textContent = `${doneCount} / ${total}`;
-  document.getElementById('stat-left').textContent = left;
-
-  const bmTask = appState.tasks.find(t => t.frequency === 'bimonthly');
-  const bmDone = bmTask && !!getCompletion(bmTask);
-  const bmEl = document.getElementById('stat-bimonthly');
-  bmEl.textContent = bmDone ? 'Tamam ✅' : 'Bekliyor';
-  bmEl.style.color = bmDone ? 'var(--sage)' : 'var(--danger)';
-}
-
-function renderTasks() {
-  const container = document.getElementById('task-list-container');
-  const q = appState.search.trim().toLowerCase();
-
-  const filtered = appState.tasks.filter(t => {
-    const isDone = !!getCompletion(t);
-    if (appState.filter === 'pending' && isDone) return false;
-    if (['coffee', 'kitchen', 'garden'].includes(appState.filter) && t.category !== appState.filter) return false;
-    if (appState.filter === 'periodic' && !['weekly12', 'weekly1', 'bimonthly'].includes(t.frequency)) return false;
-    if (q && !t.title.toLowerCase().includes(q) && !t.description.toLowerCase().includes(q)) return false;
-    return true;
-  });
-
-  if (filtered.length === 0) {
-    container.innerHTML = `
-      <div class="panel-card" style="text-align:center; padding:36px 20px;">
-        <p style="font-size:1.5rem; margin-bottom:6px;">☕</p>
-        <p style="font-weight:800;">Bu görünümde bekleyen görev yok</p>
-        <p style="font-size:0.8rem; color:var(--text-muted); margin-top:4px;">Filtreyi değiştirin veya yeni bir görev ekleyin.</p>
-      </div>
-    `;
-    return;
+    showToast('Kullanıcı Silindi', `${target.name} ekipten çıkarıldı.`, 'danger', async () => {
+      if (appState.mode === 'cloud') {
+        const { data } = await supabase.from('zeyn_staff').insert({
+          name: target.name,
+          role_title: target.role_title,
+          pin: target.pin,
+          is_admin: target.is_admin,
+          avatar_color: target.avatar_color
+        }).select().single();
+        if (data) appState.staff.splice(targetIndex, 0, data);
+      } else {
+        appState.staff.splice(targetIndex, 0, target);
+        persistLocalData();
+      }
+      renderTeam();
+    });
   }
 
-  const catKeys = ['coffee', 'kitchen', 'garden'];
-  let html = '';
+  // ============================================================
+  // RENDERING
+  // ============================================================
+  function renderHero() {
+    if (!appState.currentUser) return;
+    const total = appState.tasks.length;
+    const doneCount = appState.tasks.filter(t => !!getCompletion(t)).length;
+    const left = Math.max(0, total - doneCount);
+    const pct = total ? Math.round((doneCount / total) * 100) : 0;
 
-  for (const ck of catKeys) {
-    // Keep pending tasks first for maximum operational efficiency!
-    const items = filtered
-      .filter(t => t.category === ck)
-      .sort((a, b) => Number(!!getCompletion(a)) - Number(!!getCompletion(b)));
+    const circ = 163.36;
+    document.getElementById('progress-ring-fg').style.strokeDashoffset = circ - (circ * pct) / 100;
+    document.getElementById('hero-percent').textContent = `${pct}%`;
 
-    if (!items.length) continue;
-    const cat = CATEGORIES[ck];
-    const doneCnt = items.filter(t => !!getCompletion(t)).length;
-    const pct = Math.round((doneCnt / items.length) * 100);
+    const hr = new Date().getHours();
+    const greet = hr < 12 ? 'Günaydın' : hr < 18 ? 'İyi vardiyalar' : 'İyi akşamlar';
+    document.getElementById('hero-greeting').textContent = `${greet}, ${appState.currentUser.name}`;
+    document.getElementById('hero-sub').textContent = new Date().toLocaleDateString('tr-TR', {
+      weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+    });
 
-    html += `
-      <div class="cat-section">
-        <div class="cat-header">
-          <div class="cat-title-wrap">
-            <span>${cat.icon}</span>
-            <h3 class="cat-title">${cat.name}</h3>
-          </div>
-          <div class="cat-progress">
-            <span class="tabular" style="font-size:0.76rem; font-weight:700; color:var(--text-muted);">${doneCnt}/${items.length}</span>
-            <div class="cat-bar"><div class="cat-bar-fill" style="width:${pct}%"></div></div>
-          </div>
-        </div>
-        <div>
-          ${items.map(t => {
-            const comp = getCompletion(t);
-            const done = !!comp;
-            const fm = FREQ_META[t.frequency] || FREQ_META.custom;
-            return `
-              <div class="task-row ${done ? 'done' : ''}" data-task-id="${t.id}">
-                <button type="button" class="check-btn ${done ? 'checked' : ''}" data-toggle="${t.id}" aria-label="${escapeHtml(t.title)} tamamla">
-                  <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                </button>
-                <div class="task-body" data-toggle-body="${t.id}">
-                  <div class="task-top">
-                    <span class="task-title">${escapeHtml(t.title)}</span>
-                    <span class="freq-badge ${fm.cls}">${fm.label}</span>
-                    ${t.urgent ? '<span class="urgent-badge">Acil</span>' : ''}
-                  </div>
-                  <p class="task-desc">${escapeHtml(t.description)}</p>
-                  ${done ? `<div class="task-meta">✓ ${escapeHtml(comp.completed_by)} • ${fmtTime(comp.completed_at)}</div>` : ''}
-                </div>
-                <div class="task-actions">
-                  <button type="button" class="task-mini-btn" data-mention="${t.id}" title="Sohbette paylaş">💬</button>
-                  <button type="button" class="task-mini-btn del" data-delete="${t.id}" title="Görevi sil">🗑️</button>
-                </div>
-              </div>
-            `;
-          }).join('')}
-        </div>
-      </div>
-    `;
+    document.getElementById('header-user-line').textContent =
+      `${appState.currentUser.name} · ${appState.currentUser.is_admin ? 'Kafe Admini' : appState.currentUser.role_title}`;
+
+    document.getElementById('stat-done').textContent = `${doneCount} / ${total}`;
+    document.getElementById('stat-left').textContent = left;
+
+    const bmTask = appState.tasks.find(t => t.frequency === 'bimonthly');
+    const bmDone = bmTask && !!getCompletion(bmTask);
+    const bmEl = document.getElementById('stat-bimonthly');
+    bmEl.textContent = bmDone ? 'Tamamlandı' : 'Bekliyor';
+    bmEl.style.color = bmDone ? 'var(--sage)' : 'var(--danger)';
   }
 
-  container.innerHTML = html;
+  function renderTasks() {
+    const container = document.getElementById('task-list-container');
+    const q = appState.search.trim().toLowerCase();
+    const isAdmin = !!appState.currentUser?.is_admin;
 
-  container.querySelectorAll('[data-toggle]').forEach(btn => {
-    btn.onclick = () => toggleTask(btn.dataset.toggle, btn);
-  });
-  container.querySelectorAll('[data-toggle-body]').forEach(body => {
-    body.onclick = () => {
-      const btn = container.querySelector(`[data-toggle="${body.dataset.toggleBody}"]`);
-      toggleTask(body.dataset.toggleBody, btn);
-    };
-  });
-  container.querySelectorAll('[data-delete]').forEach(btn => {
-    btn.onclick = () => deleteTask(btn.dataset.delete);
-  });
-  container.querySelectorAll('[data-mention]').forEach(btn => {
-    btn.onclick = () => {
-      const t = appState.tasks.find(x => x.id === btn.dataset.mention);
-      if (!t) return;
-      const done = !!getCompletion(t);
-      sendChatMessage(`📌 Görev notu: "${t.title}" (${done ? 'Tamamlandı ✅' : 'Yapılacak ⏳'})`);
-      showToast('Sohbete Gönderildi 💬', t.title);
-    };
-  });
-}
+    const filtered = appState.tasks.filter(t => {
+      const isDone = !!getCompletion(t);
+      if (appState.filter === 'pending' && isDone) return false;
+      if (['coffee', 'kitchen', 'garden'].includes(appState.filter) && t.category !== appState.filter) return false;
+      if (appState.filter === 'periodic' && !['weekly12', 'weekly1', 'bimonthly'].includes(t.frequency)) return false;
+      if (q && !t.title.toLowerCase().includes(q) && !t.description.toLowerCase().includes(q)) return false;
+      return true;
+    });
 
-function renderChat() {
-  const me = appState.currentUser?.name;
-  const html = appState.messages.map(m => {
-    const mine = m.sender_name === me;
-    return `
-      <div class="msg-wrap ${mine ? 'mine' : 'other'}">
-        <div class="msg-head">
-          <strong style="color:var(--text);">${escapeHtml(m.sender_name)}</strong>
-          <span>${fmtTime(m.created_at)}</span>
+    if (filtered.length === 0) {
+      container.innerHTML = `
+        <div class="panel-card" style="text-align:center; padding:34px 20px;">
+          <div style="color:var(--brand); margin-bottom:8px;">${ICONS.coffee}</div>
+          <p style="font-weight:800; font-size:0.92rem;">Bu görünümde görev bulunamadı</p>
+          <p style="font-size:0.79rem; color:var(--text-muted); margin-top:4px;">Filtreyi değiştirin veya yeni bir görev ekleyin.</p>
         </div>
-        <div class="msg-bubble">${escapeHtml(m.content)}</div>
-      </div>
-    `;
-  }).join('');
-
-  ['dock-chat-messages', 'full-chat-messages'].forEach(id => {
-    const el = document.getElementById(id);
-    el.innerHTML = html;
-    el.scrollTop = el.scrollHeight;
-  });
-
-  ['nav-chat-badge', 'dock-chat-badge'].forEach(id => {
-    const b = document.getElementById(id);
-    if (appState.unreadChat > 0) {
-      b.textContent = appState.unreadChat;
-      b.classList.remove('hidden');
-    } else {
-      b.classList.add('hidden');
-    }
-  });
-}
-
-function getRoutineTasksForDate(date) {
-  const dow = date.getDay(); // 0 Sun, 1 Mon, 4 Thu
-  const dom = date.getDate();
-  const month = date.getMonth();
-  const todayStr = new Date().toDateString();
-
-  return appState.tasks.filter(t => {
-    if (t.frequency === 'daily') return true;
-    if (t.frequency === 'weekly12') return dow === 1 || dow === 4;
-    if (t.frequency === 'weekly1') return dow === 0;
-    if (t.frequency === 'bimonthly') return dom === 15 && month % 2 === 1;
-    if (t.frequency === 'custom') return date.toDateString() === todayStr;
-    return false;
-  });
-}
-
-function renderCalendar() {
-  const months = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
-  document.getElementById('cal-title').textContent = `${months[appState.calMonth]} ${appState.calYear}`;
-
-  const first = new Date(appState.calYear, appState.calMonth, 1);
-  const last = new Date(appState.calYear, appState.calMonth + 1, 0);
-  const offset = (first.getDay() + 6) % 7;
-  const todayStr = new Date().toDateString();
-  const selStr = appState.selectedDate.toDateString();
-
-  let html = '';
-  for (let i = 0; i < offset; i++) html += `<div class="cal-cell empty"></div>`;
-
-  for (let d = 1; d <= last.getDate(); d++) {
-    const dt = new Date(appState.calYear, appState.calMonth, d);
-    const list = getRoutineTasksForDate(dt);
-    const hasW12 = list.some(t => t.frequency === 'weekly12');
-    const hasW1 = list.some(t => t.frequency === 'weekly1');
-    const hasBi = list.some(t => t.frequency === 'bimonthly');
-    const isToday = dt.toDateString() === todayStr;
-    const isSel = dt.toDateString() === selStr;
-
-    html += `
-      <button type="button" class="cal-cell ${isToday ? 'today' : ''} ${isSel ? 'selected' : ''}" data-day="${d}">
-        <span class="tabular" style="font-size:0.82rem; font-weight:800;">${d}</span>
-        <div class="cal-dots">
-          <span class="cal-dot" style="background:var(--sage);"></span>
-          ${hasW12 ? '<span class="cal-dot" style="background:var(--brand);"></span>' : ''}
-          ${hasW1 ? '<span class="cal-dot" style="background:var(--amber);"></span>' : ''}
-          ${hasBi ? '<span class="cal-dot" style="background:var(--danger);"></span>' : ''}
-        </div>
-      </button>
-    `;
-  }
-
-  const daysEl = document.getElementById('cal-days');
-  daysEl.innerHTML = html;
-  daysEl.querySelectorAll('[data-day]').forEach(btn => {
-    btn.onclick = () => {
-      appState.selectedDate = new Date(appState.calYear, appState.calMonth, Number(btn.dataset.day));
-      renderCalendar();
-    };
-  });
-
-  // Render agenda
-  const tasks = getRoutineTasksForDate(appState.selectedDate);
-  const priority = { bimonthly: 0, weekly1: 1, weekly12: 2, custom: 3, daily: 4 };
-  tasks.sort((a, b) => (priority[a.frequency] ?? 9) - (priority[b.frequency] ?? 9));
-
-  document.getElementById('cal-agenda-title').textContent = appState.selectedDate.toLocaleDateString('tr-TR', {
-    weekday: 'long', day: 'numeric', month: 'long'
-  });
-  document.getElementById('cal-agenda-sub').textContent = `${tasks.length} planlı rutin görev`;
-
-  document.getElementById('cal-agenda-list').innerHTML = tasks.map(t => {
-    const fm = FREQ_META[t.frequency] || FREQ_META.custom;
-    const comp = getCompletion(t, appState.selectedDate);
-    return `
-      <div style="padding:10px 12px; border-radius:13px; background:var(--bg); border:1px solid var(--border); display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
-        <div style="min-width:0;">
-          <div style="font-size:0.84rem; font-weight:700;">${CATEGORIES[t.category]?.icon || ''} ${escapeHtml(t.title)} ${comp ? '✅' : ''}</div>
-          <div style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">${escapeHtml(t.description)}</div>
-        </div>
-        <span class="freq-badge ${fm.cls}" style="flex-shrink:0;">${fm.label}</span>
-      </div>
-    `;
-  }).join('');
-}
-
-function renderTeam() {
-  const isAdmin = !!appState.currentUser?.is_admin;
-  document.getElementById('team-subtitle').textContent = isAdmin
-    ? 'Kafe Admini olarak yeni çalışan ekleyebilir veya silebilirsiniz.'
-    : `${appState.staff.length} kayıtlı çalışan`;
-
-  document.getElementById('btn-open-add-user').classList.toggle('hidden', !isAdmin);
-  document.getElementById('admin-cloud-card').classList.toggle('hidden', !isAdmin);
-  document.getElementById('admin-ops-card').classList.toggle('hidden', !isAdmin);
-  document.getElementById('non-admin-notice').classList.toggle('hidden', isAdmin);
-
-  if (isAdmin) {
-    const creds = getCloudCredentials();
-    document.getElementById('sb-url').value = creds?.url || '';
-    document.getElementById('sb-key').value = creds?.key || '';
-  }
-
-  const listEl = document.getElementById('staff-list');
-  listEl.innerHTML = appState.staff.map(u => `
-    <div class="user-row">
-      <div style="display:flex; align-items:center; gap:11px; min-width:0;">
-        <div class="avatar-circle" style="background:${escapeHtml(u.avatar_color || '#A85D2F')};">${initials(u.name)}</div>
-        <div style="min-width:0;">
-          <div style="font-size:0.88rem; font-weight:800; display:flex; align-items:center; gap:6px;">
-            <span>${escapeHtml(u.name)}</span>
-            ${u.is_admin ? '<span class="freq-badge weekly12">👑 Admin</span>' : ''}
-          </div>
-          <div style="font-size:0.76rem; color:var(--text-muted);">
-            ${escapeHtml(u.role_title)}${isAdmin ? ` • PIN: <strong class="tabular">${escapeHtml(u.pin)}</strong>` : ''}
-          </div>
-        </div>
-      </div>
-      ${isAdmin && u.id !== appState.currentUser.id ? `
-        <button type="button" class="btn-danger-soft" data-del-user="${u.id}">Sil</button>
-      ` : ''}
-    </div>
-  `).join('');
-
-  listEl.querySelectorAll('[data-del-user]').forEach(btn => {
-    btn.onclick = () => deleteStaffMember(btn.dataset.delUser);
-  });
-}
-
-function setActiveView(view) {
-  appState.activeView = view;
-  const hero = document.getElementById('hero-card');
-  if (hero) hero.classList.toggle('hidden', view !== 'tasks');
-
-  ['tasks', 'calendar', 'chat', 'team'].forEach(v => {
-    const el = document.getElementById('view-' + v);
-    el.classList.toggle('hidden', v !== view);
-    if (v === view) spring(el, { opacity: [0, 1], y: [8, 0] }, { duration: 0.24 });
-  });
-
-  document.querySelectorAll('[data-nav]').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.nav === view);
-  });
-
-  if (view === 'chat') {
-    appState.unreadChat = 0;
-    renderChat();
-  }
-  if (view === 'calendar') renderCalendar();
-  if (view === 'team') renderTeam();
-}
-
-function renderAll() {
-  if (!appState.currentUser) return;
-  renderHero();
-  renderTasks();
-  renderChat();
-  renderTeam();
-  if (appState.activeView === 'calendar') renderCalendar();
-}
-
-// ============================================================
-// MODALS & EVENT WIRING
-// ============================================================
-function openModal(id) {
-  const m = document.getElementById(id);
-  m.classList.remove('hidden');
-  spring(m.querySelector('.modal-sheet'), { opacity: [0, 1], y: [24, 0], scale: [0.97, 1] }, { duration: 0.26 });
-}
-
-function closeModal(id) {
-  document.getElementById(id).classList.add('hidden');
-}
-
-function wireEvents() {
-  // Theme toggles
-  document.getElementById('btn-theme').onclick = toggleTheme;
-  document.getElementById('login-theme-btn').onclick = toggleTheme;
-
-  // PIN keypad
-  document.querySelectorAll('#pin-pad [data-digit]').forEach(btn => {
-    btn.onclick = () => handlePinInput(btn.dataset.digit);
-  });
-  document.getElementById('pin-clear').onclick = () => { appState.enteredPin = ''; updatePinDots(); };
-  document.getElementById('pin-back').onclick = () => { appState.enteredPin = appState.enteredPin.slice(0, -1); updatePinDots(); };
-  document.addEventListener('keydown', (e) => {
-    if (!appState.currentUser && appState.selectedLoginStaffId) {
-      if (/^[0-9]$/.test(e.key)) handlePinInput(e.key);
-      if (e.key === 'Backspace') { appState.enteredPin = appState.enteredPin.slice(0, -1); updatePinDots(); }
-    }
-  });
-
-  // Navigation
-  document.querySelectorAll('[data-nav]').forEach(btn => {
-    btn.onclick = () => setActiveView(btn.dataset.nav);
-  });
-
-  // Logout
-  document.getElementById('btn-logout').onclick = logoutUser;
-
-  // Notifications
-  document.getElementById('btn-notif').onclick = async () => {
-    appState.notificationsEnabled = !appState.notificationsEnabled;
-    document.getElementById('notif-icon').textContent = appState.notificationsEnabled ? '🔔' : '🔕';
-    if (appState.notificationsEnabled && 'Notification' in window && Notification.permission === 'default') {
-      await Notification.requestPermission();
-    }
-    showToast(
-      appState.notificationsEnabled ? 'Bildirimler Açık 🔔' : 'Bildirimler Sessiz 🔕',
-      appState.notificationsEnabled ? 'Canlı mesaj ve görev uyarıları aktif.' : 'Bildirim sesi ve uyarılar kapatıldı.'
-    );
-  };
-
-  document.getElementById('btn-enable-push').onclick = async () => {
-    if (!('Notification' in window)) {
-      showToast('Bilgi', 'Bu tarayıcı masaüstü bildirimini desteklemiyor.');
+      `;
       return;
     }
-    const perm = await Notification.requestPermission();
-    if (perm === 'granted') {
-      sendBrowserNotification('Zeyn Coffee ☕', 'Canlı ekip bildirimleri başarıyla açıldı!');
-      showToast('Bildirimler Aktif 🔔', 'Artık yeni mesajlar telefon/ekran bildirimi olarak düşecek.', 'success');
-    } else {
-      showToast('İzin Verilmedi', 'Tarayıcı ayarlarından bildirim izni verebilirsiniz.', 'danger');
-    }
-  };
 
-  // Filters & Search
-  document.getElementById('task-search').oninput = (e) => {
-    appState.search = e.target.value;
+    const catKeys = ['coffee', 'kitchen', 'garden'];
+    let html = '';
+
+    for (const ck of catKeys) {
+      const items = filtered
+        .filter(t => t.category === ck)
+        .sort((a, b) => Number(!!getCompletion(a)) - Number(!!getCompletion(b)));
+
+      if (!items.length) continue;
+      const cat = CATEGORIES[ck];
+      const doneCnt = items.filter(t => !!getCompletion(t)).length;
+      const pct = Math.round((doneCnt / items.length) * 100);
+
+      html += `
+        <div class="cat-section">
+          <div class="cat-header">
+            <div class="cat-title-wrap">
+              <span class="cat-icon-badge">${cat.icon}</span>
+              <h3 class="cat-title">${cat.name}</h3>
+            </div>
+            <div class="cat-progress">
+              <span class="tabular" style="font-size:0.75rem; font-weight:700; color:var(--text-muted);">${doneCnt}/${items.length}</span>
+              <div class="cat-bar"><div class="cat-bar-fill" style="width:${pct}%"></div></div>
+            </div>
+          </div>
+          <div>
+            ${items.map(t => {
+              const comp = getCompletion(t);
+              const done = !!comp;
+              const fm = FREQ_META[t.frequency] || FREQ_META.custom;
+              return `
+                <div class="task-row ${done ? 'done' : ''}" data-task-id="${t.id}">
+                  <button type="button" class="check-btn ${done ? 'checked' : ''}" data-toggle="${t.id}" aria-label="${escapeHtml(t.title)} tamamla">
+                    <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                  </button>
+                  <div class="task-body" data-toggle-body="${t.id}">
+                    <div class="task-top">
+                      <span class="task-title">${escapeHtml(t.title)}</span>
+                      <span class="freq-badge ${fm.cls}">${fm.label}</span>
+                      ${t.urgent ? '<span class="urgent-badge">Acil</span>' : ''}
+                    </div>
+                    <p class="task-desc">${escapeHtml(t.description)}</p>
+                    ${done ? `<div class="task-meta">${ICONS.check}<span>${escapeHtml(comp.completed_by)} &middot; ${fmtTime(comp.completed_at)}</span></div>` : ''}
+                  </div>
+                  <div class="task-actions">
+                    <button type="button" class="task-mini-btn" data-mention="${t.id}" title="Sohbette paylaş">${ICONS.chat}</button>
+                    ${isAdmin ? `<button type="button" class="task-mini-btn del" data-delete="${t.id}" title="Görevi sil (Admin)">${ICONS.trash}</button>` : ''}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    container.innerHTML = html;
+
+    container.querySelectorAll('[data-toggle]').forEach(btn => {
+      btn.onclick = () => toggleTask(btn.dataset.toggle, btn);
+    });
+    container.querySelectorAll('[data-toggle-body]').forEach(body => {
+      body.onclick = () => {
+        const btn = container.querySelector(`[data-toggle="${body.dataset.toggleBody}"]`);
+        toggleTask(body.dataset.toggleBody, btn);
+      };
+    });
+    container.querySelectorAll('[data-delete]').forEach(btn => {
+      btn.onclick = () => deleteTask(btn.dataset.delete);
+    });
+    container.querySelectorAll('[data-mention]').forEach(btn => {
+      btn.onclick = () => {
+        const t = appState.tasks.find(x => x.id === btn.dataset.mention);
+        if (!t) return;
+        const done = !!getCompletion(t);
+        sendChatMessage(`Görev notu: "${t.title}" (${done ? 'Tamamlandı' : 'Bekliyor'})`);
+        showToast('Sohbete Paylaşıldı', t.title);
+      };
+    });
+  }
+
+  function renderChat(animateLatest = false) {
+    const me = appState.currentUser?.name;
+    const isAdmin = !!appState.currentUser?.is_admin;
+
+    let html = '';
+    let lastDayKey = null;
+
+    appState.messages.forEach(m => {
+      const dayKey = getCafeDayKey(m.created_at);
+      if (dayKey !== lastDayKey) {
+        html += `<div class="day-divider"><span>${escapeHtml(formatCafeDayLabel(dayKey))}</span></div>`;
+        lastDayKey = dayKey;
+      }
+      const mine = m.sender_name === me;
+      html += `
+        <div class="msg-wrap ${mine ? 'mine' : 'other'}" data-msg-id="${m.id}">
+          <div class="msg-head">
+            <strong style="color:var(--text);">${escapeHtml(m.sender_name)}</strong>
+            <span>${fmtTime(m.created_at)}</span>
+            ${isAdmin ? `<button type="button" class="msg-pin-btn" data-pin-msg="${escapeHtml(m.content)}" title="Bu mesajı başa sabitle">${ICONS.pin}</button>` : ''}
+          </div>
+          <div class="msg-bubble">${escapeHtml(m.content)}</div>
+        </div>
+      `;
+    });
+
+    ['dock-chat-messages', 'full-chat-messages'].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.innerHTML = html;
+      el.scrollTop = el.scrollHeight;
+      if (animateLatest && el.lastElementChild) {
+        spring(el.lastElementChild, { opacity: [0, 1], y: [8, 0], scale: [0.97, 1] }, { duration: 0.24 });
+      }
+      if (isAdmin) {
+        el.querySelectorAll('[data-pin-msg]').forEach(btn => {
+          btn.onclick = () => setPinnedNotice(btn.dataset.pinMsg);
+        });
+      }
+    });
+
+    ['nav-chat-badge', 'dock-chat-badge'].forEach(id => {
+      const b = document.getElementById(id);
+      if (!b) return;
+      if (appState.unreadChat > 0) {
+        b.textContent = appState.unreadChat;
+        b.classList.remove('hidden');
+      } else {
+        b.classList.add('hidden');
+      }
+    });
+  }
+
+  function getRoutineTasksForDate(date) {
+    const dow = date.getDay();
+    const dom = date.getDate();
+    const month = date.getMonth();
+    const todayStr = new Date().toDateString();
+
+    return appState.tasks.filter(t => {
+      if (t.frequency === 'daily') return true;
+      if (t.frequency === 'weekly12') return dow === 1 || dow === 4;
+      if (t.frequency === 'weekly1') return dow === 0;
+      if (t.frequency === 'bimonthly') return dom === 15 && month % 2 === 1;
+      if (t.frequency === 'custom') return date.toDateString() === todayStr;
+      return false;
+    });
+  }
+
+  function renderCalendar() {
+    const months = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+    document.getElementById('cal-title').textContent = `${months[appState.calMonth]} ${appState.calYear}`;
+
+    const first = new Date(appState.calYear, appState.calMonth, 1);
+    const last = new Date(appState.calYear, appState.calMonth + 1, 0);
+    const offset = (first.getDay() + 6) % 7;
+    const todayStr = new Date().toDateString();
+    const selStr = appState.selectedDate.toDateString();
+
+    let html = '';
+    for (let i = 0; i < offset; i++) html += `<div class="cal-cell empty"></div>`;
+
+    for (let d = 1; d <= last.getDate(); d++) {
+      const dt = new Date(appState.calYear, appState.calMonth, d);
+      const list = getRoutineTasksForDate(dt);
+      const hasW12 = list.some(t => t.frequency === 'weekly12');
+      const hasW1 = list.some(t => t.frequency === 'weekly1');
+      const hasBi = list.some(t => t.frequency === 'bimonthly');
+      const isToday = dt.toDateString() === todayStr;
+      const isSel = dt.toDateString() === selStr;
+
+      html += `
+        <button type="button" class="cal-cell ${isToday ? 'today' : ''} ${isSel ? 'selected' : ''}" data-day="${d}">
+          <span class="tabular" style="font-size:0.8rem; font-weight:800;">${d}</span>
+          <div class="cal-dots">
+            <span class="cal-dot" style="background:var(--sage);"></span>
+            ${hasW12 ? '<span class="cal-dot" style="background:var(--brand);"></span>' : ''}
+            ${hasW1 ? '<span class="cal-dot" style="background:var(--amber);"></span>' : ''}
+            ${hasBi ? '<span class="cal-dot" style="background:var(--danger);"></span>' : ''}
+          </div>
+        </button>
+      `;
+    }
+
+    const daysEl = document.getElementById('cal-days');
+    daysEl.innerHTML = html;
+    daysEl.querySelectorAll('[data-day]').forEach(btn => {
+      btn.onclick = () => {
+        appState.selectedDate = new Date(appState.calYear, appState.calMonth, Number(btn.dataset.day));
+        renderCalendar();
+      };
+    });
+
+    const tasks = getRoutineTasksForDate(appState.selectedDate);
+    const priority = { bimonthly: 0, weekly1: 1, weekly12: 2, custom: 3, daily: 4 };
+    tasks.sort((a, b) => (priority[a.frequency] ?? 9) - (priority[b.frequency] ?? 9));
+
+    document.getElementById('cal-agenda-title').textContent = appState.selectedDate.toLocaleDateString('tr-TR', {
+      weekday: 'long', day: 'numeric', month: 'long'
+    });
+    document.getElementById('cal-agenda-sub').textContent = `${tasks.length} planlı rutin görev`;
+
+    document.getElementById('cal-agenda-list').innerHTML = tasks.map(t => {
+      const fm = FREQ_META[t.frequency] || FREQ_META.custom;
+      const comp = getCompletion(t, appState.selectedDate);
+      return `
+        <div style="padding:10px 12px; border-radius:12px; background:var(--bg); border:1px solid var(--border); display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+          <div style="min-width:0;">
+            <div style="font-size:0.83rem; font-weight:700; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <span style="color:var(--brand); display:inline-flex;">${CATEGORIES[t.category]?.icon || ''}</span>
+              <span>${escapeHtml(t.title)}</span>
+              ${comp ? `<span style="color:var(--sage); display:inline-flex;">${ICONS.check}</span>` : ''}
+            </div>
+            <div style="font-size:0.74rem; color:var(--text-muted); margin-top:2px;">${escapeHtml(t.description)}</div>
+          </div>
+          <span class="freq-badge ${fm.cls}" style="flex-shrink:0;">${fm.label}</span>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderTeam() {
+    const isAdmin = !!appState.currentUser?.is_admin;
+    document.getElementById('team-subtitle').textContent = isAdmin
+      ? 'Kafe Admini olarak yeni çalışan ekleyebilir veya silebilirsiniz.'
+      : `${appState.staff.length} kayıtlı çalışan`;
+
+    document.getElementById('btn-open-add-user').classList.toggle('hidden', !isAdmin);
+    document.getElementById('admin-cloud-card').classList.toggle('hidden', !isAdmin);
+    document.getElementById('admin-ops-card').classList.toggle('hidden', !isAdmin);
+    document.getElementById('non-admin-notice').classList.toggle('hidden', isAdmin);
+
+    if (isAdmin) {
+      const creds = getCloudCredentials();
+      document.getElementById('sb-url').value = creds?.url || '';
+      document.getElementById('sb-key').value = creds?.key || '';
+    }
+
+    const listEl = document.getElementById('staff-list');
+    listEl.innerHTML = appState.staff.map(u => `
+      <div class="user-row">
+        <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+          <div class="avatar-circle" style="background:${escapeHtml(u.avatar_color || '#A85328')};">${initials(u.name)}</div>
+          <div style="min-width:0;">
+            <div style="font-size:0.86rem; font-weight:800; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <span>${escapeHtml(u.name)}</span>
+              ${u.is_admin ? `<span class="freq-badge weekly12" style="display:inline-flex; align-items:center; gap:4px;">${ICONS.shield} Admin</span>` : ''}
+            </div>
+            <div style="font-size:0.75rem; color:var(--text-muted);">
+              ${escapeHtml(u.role_title)}${isAdmin ? ` &middot; PIN: <strong class="tabular">${escapeHtml(u.pin)}</strong>` : ''}
+            </div>
+          </div>
+        </div>
+        ${isAdmin && u.id !== appState.currentUser.id ? `
+          <button type="button" class="btn-danger-soft" data-del-user="${u.id}">Sil</button>
+        ` : ''}
+      </div>
+    `).join('');
+
+    listEl.querySelectorAll('[data-del-user]').forEach(btn => {
+      btn.onclick = () => deleteStaffMember(btn.dataset.delUser);
+    });
+  }
+
+  function setActiveView(view) {
+    appState.activeView = view;
+    const bento = document.getElementById('dashboard-bento');
+    if (bento) bento.classList.toggle('hidden', view !== 'tasks');
+
+    ['tasks', 'calendar', 'chat', 'team'].forEach(v => {
+      const el = document.getElementById('view-' + v);
+      el.classList.toggle('hidden', v !== view);
+      if (v === view) spring(el, { opacity: [0, 1], y: [8, 0] }, { duration: 0.24, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+    });
+
+    document.querySelectorAll('[data-nav]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.nav === view);
+    });
+
+    if (view === 'chat') {
+      appState.unreadChat = 0;
+      renderChat();
+    }
+    if (view === 'calendar') renderCalendar();
+    if (view === 'team') renderTeam();
+  }
+
+  function renderAll() {
+    if (!appState.currentUser) return;
+    renderPinnedBanner();
+    renderHero();
+    renderShiftSchedule();
     renderTasks();
-  };
-  document.querySelectorAll('#filter-pills .filter-pill').forEach(pill => {
-    pill.onclick = () => {
-      appState.filter = pill.dataset.filter;
-      document.querySelectorAll('#filter-pills .filter-pill').forEach(p => p.classList.toggle('active', p === pill));
+    renderChat();
+    renderTeam();
+    if (appState.activeView === 'calendar') renderCalendar();
+  }
+
+  // ============================================================
+  // MODALS & EVENT WIRING
+  // ============================================================
+  function openModal(id) {
+    const m = document.getElementById(id);
+    m.classList.remove('hidden');
+    spring(m.querySelector('.modal-sheet'), { opacity: [0, 1], y: [22, 0], scale: [0.97, 1] }, { duration: 0.28 });
+  }
+
+  function closeModal(id) {
+    document.getElementById(id).classList.add('hidden');
+  }
+
+  function wireEvents() {
+    document.getElementById('btn-theme').onclick = toggleTheme;
+    document.getElementById('login-theme-btn').onclick = toggleTheme;
+
+    document.querySelectorAll('#pin-pad [data-digit]').forEach(btn => {
+      btn.onclick = () => handlePinInput(btn.dataset.digit);
+    });
+    document.getElementById('pin-clear').onclick = () => { appState.enteredPin = ''; updatePinDots(); };
+    document.getElementById('pin-back').onclick = () => { appState.enteredPin = appState.enteredPin.slice(0, -1); updatePinDots(); };
+    document.addEventListener('keydown', (e) => {
+      if (!appState.currentUser && appState.selectedLoginStaffId) {
+        if (/^[0-9]$/.test(e.key)) handlePinInput(e.key);
+        if (e.key === 'Backspace') { appState.enteredPin = appState.enteredPin.slice(0, -1); updatePinDots(); }
+      }
+    });
+
+    document.querySelectorAll('[data-nav]').forEach(btn => {
+      btn.onclick = () => setActiveView(btn.dataset.nav);
+    });
+
+    document.getElementById('btn-logout').onclick = logoutUser;
+
+    document.getElementById('btn-notif').onclick = async () => {
+      appState.notificationsEnabled = !appState.notificationsEnabled;
+      updateNotifIcon();
+      if (appState.notificationsEnabled && 'Notification' in window && Notification.permission === 'default') {
+        await Notification.requestPermission();
+      }
+      showToast(
+        appState.notificationsEnabled ? 'Bildirimler Açık' : 'Bildirimler Sessiz',
+        appState.notificationsEnabled ? 'Canlı mesaj ve görev uyarıları aktif.' : 'Bildirim sesi ve uyarılar kapatıldı.'
+      );
+    };
+
+    document.getElementById('btn-enable-push').onclick = async () => {
+      if (!('Notification' in window)) {
+        showToast('Bilgi', 'Bu tarayıcı masaüstü bildirimini desteklemiyor.');
+        return;
+      }
+      const perm = await Notification.requestPermission();
+      if (perm === 'granted') {
+        sendBrowserNotification('Zeyn Coffee', 'Canlı ekip bildirimleri başarıyla açıldı.');
+        showToast('Bildirimler Aktif', 'Yeni mesajlar ekran bildirimi olarak düşecek.', 'success');
+      } else {
+        showToast('İzin Verilmedi', 'Tarayıcı ayarlarından bildirim izni verebilirsiniz.', 'danger');
+      }
+    };
+
+    document.getElementById('task-search').oninput = (e) => {
+      appState.search = e.target.value;
       renderTasks();
     };
-  });
-
-  // Modals
-  document.getElementById('btn-add-task').onclick = () => { openModal('modal-task'); document.getElementById('task-title-in').focus(); };
-  document.getElementById('btn-open-add-user').onclick = () => { openModal('modal-user'); document.getElementById('user-name-in').focus(); };
-
-  document.querySelectorAll('[data-close-modal]').forEach(btn => {
-    btn.onclick = () => closeModal(btn.dataset.closeModal);
-  });
-  document.querySelectorAll('.modal-backdrop').forEach(bg => {
-    bg.onclick = (e) => { if (e.target === bg) bg.classList.add('hidden'); };
-  });
-
-  // Add Task Form
-  document.getElementById('form-add-task').onsubmit = async (e) => {
-    e.preventDefault();
-    await addTask({
-      title: document.getElementById('task-title-in').value,
-      description: document.getElementById('task-desc-in').value,
-      category: document.getElementById('task-cat-in').value,
-      frequency: document.getElementById('task-freq-in').value,
-      urgent: document.getElementById('task-urgent-in').checked
+    document.querySelectorAll('#filter-pills .filter-pill').forEach(pill => {
+      pill.onclick = () => {
+        appState.filter = pill.dataset.filter;
+        document.querySelectorAll('#filter-pills .filter-pill').forEach(p => p.classList.toggle('active', p === pill));
+        renderTasks();
+      };
     });
-    e.target.reset();
-    closeModal('modal-task');
-  };
 
-  // Add User Form (Admin)
-  document.getElementById('form-add-user').onsubmit = async (e) => {
-    e.preventDefault();
-    await addStaffMember({
-      name: document.getElementById('user-name-in').value,
-      role_title: document.getElementById('user-role-in').value,
-      pin: document.getElementById('user-pin-in').value,
-      is_admin: document.getElementById('user-admin-in').checked
+    document.getElementById('btn-add-task').onclick = () => { openModal('modal-task'); document.getElementById('task-title-in').focus(); };
+    document.getElementById('btn-open-add-user').onclick = () => { openModal('modal-user'); document.getElementById('user-name-in').focus(); };
+
+    document.querySelectorAll('[data-close-modal]').forEach(btn => {
+      btn.onclick = () => closeModal(btn.dataset.closeModal);
     });
-    e.target.reset();
-    closeModal('modal-user');
-  };
+    document.querySelectorAll('.modal-backdrop').forEach(bg => {
+      bg.onclick = (e) => { if (e.target === bg) bg.classList.add('hidden'); };
+    });
 
-  // Chat Forms & Quick Chips
-  ['dock-chat-form', 'full-chat-form'].forEach(fid => {
-    document.getElementById(fid).onsubmit = async (e) => {
+    document.getElementById('form-add-task').onsubmit = async (e) => {
       e.preventDefault();
-      const inp = e.target.querySelector('input');
-      const val = inp.value;
-      inp.value = '';
-      await sendChatMessage(val);
+      await addTask({
+        title: document.getElementById('task-title-in').value,
+        description: document.getElementById('task-desc-in').value,
+        category: document.getElementById('task-cat-in').value,
+        frequency: document.getElementById('task-freq-in').value,
+        urgent: document.getElementById('task-urgent-in').checked
+      });
+      e.target.reset();
+      closeModal('modal-task');
     };
-  });
-  document.querySelectorAll('.quick-chip').forEach(chip => {
-    chip.onclick = () => sendChatMessage(chip.dataset.quick);
-  });
 
-  // Calendar Controls
-  document.getElementById('cal-prev').onclick = () => {
-    appState.calMonth--;
-    if (appState.calMonth < 0) { appState.calMonth = 11; appState.calYear--; }
-    renderCalendar();
-  };
-  document.getElementById('cal-next').onclick = () => {
-    appState.calMonth++;
-    if (appState.calMonth > 11) { appState.calMonth = 0; appState.calYear++; }
-    renderCalendar();
-  };
-  document.getElementById('cal-today').onclick = () => {
-    const now = new Date();
-    appState.calYear = now.getFullYear();
-    appState.calMonth = now.getMonth();
-    appState.selectedDate = now;
-    renderCalendar();
-  };
+    document.getElementById('form-add-user').onsubmit = async (e) => {
+      e.preventDefault();
+      await addStaffMember({
+        name: document.getElementById('user-name-in').value,
+        role_title: document.getElementById('user-role-in').value,
+        pin: document.getElementById('user-pin-in').value,
+        is_admin: document.getElementById('user-admin-in').checked
+      });
+      e.target.reset();
+      closeModal('modal-user');
+    };
 
-  // Cloud Config Form (Admin)
-  document.getElementById('cloud-config-form').onsubmit = async (e) => {
-    e.preventDefault();
-    const url = document.getElementById('sb-url').value.trim();
-    const key = document.getElementById('sb-key').value.trim();
-    if (!url || !key) return;
-    localStorage.setItem(LS_CLOUD_KEY, JSON.stringify({ url, key }));
-    showToast('Bağlanıyor...', 'Supabase canlı bağlantısı kuruluyor.');
-    await initBackend();
-    renderAll();
-    if (appState.mode === 'cloud') {
-      showToast('Bulut Bağlantısı Aktif ☁️', 'Artık tüm cihazlar anlık senkronize!', 'success');
-    }
-  };
+    document.getElementById('form-pin').onsubmit = async (e) => {
+      e.preventDefault();
+      await setPinnedNotice(document.getElementById('pin-text-in').value);
+      closeModal('modal-pin');
+    };
+    document.getElementById('btn-clear-pin-modal').onclick = async () => {
+      await clearPinnedNotice();
+      closeModal('modal-pin');
+    };
 
-  document.getElementById('btn-clear-cloud').onclick = async () => {
-    localStorage.removeItem(LS_CLOUD_KEY);
-    if (realtimeChannel && supabase) supabase.removeChannel(realtimeChannel);
-    supabase = null;
-    await initBackend();
-    renderAll();
-    showToast('Yerel Mod', 'Yerel canlı senkronizasyon moduna dönüldü.');
-  };
+    ['dock-chat-form', 'full-chat-form'].forEach(fid => {
+      document.getElementById(fid).onsubmit = async (e) => {
+        e.preventDefault();
+        const inp = e.target.querySelector('input');
+        const val = inp.value;
+        inp.value = '';
+        await sendChatMessage(val);
+      };
+    });
 
-  // Admin Ops
-  document.getElementById('btn-reset-today').onclick = async () => {
-    const todayKey = getPeriodKey('daily');
-    appState.completions = appState.completions.filter(c => c.period_key !== todayKey);
-    if (appState.mode === 'cloud') {
-      await supabase.from('zeyn_completions').delete().eq('period_key', todayKey);
+    document.getElementById('cal-prev').onclick = () => {
+      appState.calMonth--;
+      if (appState.calMonth < 0) { appState.calMonth = 11; appState.calYear--; }
+      renderCalendar();
+    };
+    document.getElementById('cal-next').onclick = () => {
+      appState.calMonth++;
+      if (appState.calMonth > 11) { appState.calMonth = 0; appState.calYear++; }
+      renderCalendar();
+    };
+    document.getElementById('cal-today').onclick = () => {
+      const now = new Date();
+      appState.calYear = now.getFullYear();
+      appState.calMonth = now.getMonth();
+      appState.selectedDate = now;
+      renderCalendar();
+    };
+
+    document.getElementById('cloud-config-form').onsubmit = async (e) => {
+      e.preventDefault();
+      const url = document.getElementById('sb-url').value.trim();
+      const key = document.getElementById('sb-key').value.trim();
+      if (!url || !key) return;
+      safeSet(LS_CLOUD_KEY, JSON.stringify({ url, key }));
+      showToast('Bağlanıyor', 'Supabase canlı bağlantısı kuruluyor.');
+      await initBackend();
+      renderAll();
+      if (appState.mode === 'cloud') {
+        showToast('Bulut Bağlantısı Aktif', 'Tüm cihazlar anlık senkronize.', 'success');
+      }
+    };
+
+    document.getElementById('btn-clear-cloud').onclick = async () => {
+      safeRemove(LS_CLOUD_KEY);
+      if (realtimeChannel && supabase) supabase.removeChannel(realtimeChannel);
+      supabase = null;
+      await initBackend();
+      renderAll();
+      showToast('Yerel Mod', 'Yerel canlı senkronizasyon moduna dönüldü.');
+    };
+
+    document.getElementById('btn-reset-today').onclick = async () => {
+      const todayKey = getPeriodKey('daily');
+      appState.completions = appState.completions.filter(c => c.period_key !== todayKey);
+      if (appState.mode === 'cloud') {
+        await supabase.from('zeyn_completions').delete().eq('period_key', todayKey);
+      } else {
+        persistLocalData();
+      }
+      renderAll();
+      showToast('Günlükler Sıfırlandı', 'Bugünkü tüm günlük görevler temizlendi.');
+    };
+
+    document.getElementById('btn-restore-defaults').onclick = async () => {
+      const existingTitles = new Set(appState.tasks.map(t => t.title));
+      const missing = DEFAULT_TASKS.filter(t => !existingTitles.has(t.title));
+      if (!missing.length) {
+        showToast('Liste Tam', 'Sabit 26 görevin tamamı zaten listede mevcut.');
+        return;
+      }
+      if (appState.mode === 'cloud') {
+        await supabase.from('zeyn_tasks').insert(missing.map(({ id, ...rest }) => rest));
+        await fetchCloudData();
+      } else {
+        appState.tasks.push(...cloneData(missing));
+        persistLocalData();
+      }
+      renderAll();
+      showToast('Görevler Geri Yüklendi', `${missing.length} eksik sabit görev eklendi.`, 'success');
+    };
+  }
+
+  // ============================================================
+  // BOOTSTRAP
+  // ============================================================
+  async function boot() {
+    applyTheme(safeGet(LS_THEME_KEY) || 'light');
+    updateNotifIcon();
+    wireEvents();
+
+    loadLocalData();
+    const savedUid = safeGet(LS_SESSION_KEY);
+    const cachedUser = appState.staff.find(u => u.id === savedUid);
+    if (cachedUser) {
+      loginUser(cachedUser);
     } else {
-      persistLocalData();
+      renderLoginStaff();
+      spring(document.getElementById('login-card'), { opacity: [0, 1], y: [14, 0] }, { duration: 0.34 });
     }
-    renderAll();
-    showToast('Günlükler Sıfırlandı ↺', 'Bugünkü tüm günlük görevler temizlendi.');
-  };
 
-  document.getElementById('btn-restore-defaults').onclick = async () => {
-    const existingTitles = new Set(appState.tasks.map(t => t.title));
-    const missing = DEFAULT_TASKS.filter(t => !existingTitles.has(t.title));
-    if (!missing.length) {
-      showToast('Liste Tam', 'Sabit 26 görevin tamamı zaten listede mevcut.');
-      return;
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
-    if (appState.mode === 'cloud') {
-      await supabase.from('zeyn_tasks').insert(missing.map(({ id, ...rest }) => rest));
-      await fetchCloudData();
+
+    await initBackend();
+    const liveUser = appState.staff.find(u => u.id === safeGet(LS_SESSION_KEY));
+    if (liveUser) {
+      appState.currentUser = liveUser;
+      renderAll();
+    } else if (!appState.currentUser) {
+      renderLoginStaff();
     } else {
-      appState.tasks.push(...cloneData(missing));
-      persistLocalData();
+      renderAll();
     }
-    renderAll();
-    showToast('Görevler Geri Yüklendi', `${missing.length} eksik sabit görev eklendi.`, 'success');
-  };
-}
+  }
 
-// ============================================================
-// BOOTSTRAP (Instant first paint — never hangs on white screen)
-// ============================================================
-async function boot() {
-  applyTheme(safeGet(LS_THEME_KEY) || 'light');
-  wireEvents();
-
-  // Render immediately from cached/default data so mobile never shows a blank screen
-  loadLocalData();
-  const savedUid = safeGet(LS_SESSION_KEY);
-  const cachedUser = appState.staff.find(u => u.id === savedUid);
-  if (cachedUser) {
-    loginUser(cachedUser);
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
   } else {
-    renderLoginStaff();
-    spring(document.getElementById('login-card'), { opacity: [0, 1], y: [18, 0] }, { duration: 0.34 });
+    boot();
   }
-
-  // Register PWA Service Worker
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
-  }
-
-  // Connect to live Supabase Cloud in background and hydrate live data
-  await initBackend();
-  const liveUser = appState.staff.find(u => u.id === safeGet(LS_SESSION_KEY));
-  if (liveUser) {
-    appState.currentUser = liveUser;
-    renderAll();
-  } else if (!appState.currentUser) {
-    renderLoginStaff();
-  } else {
-    renderAll();
-  }
-}
-
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', boot);
-} else {
-  boot();
-}
 })();

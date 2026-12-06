@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#2C211B" />
+  <meta name="theme-color" content="#231914" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Zeyn Coffee — Canlı Ekip & Görev Takip</title>
+  <title>Zeyn Coffee — Operasyon &amp; Vardiya</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -28,28 +28,28 @@
       <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
         <div class="brand-mark">
           <div class="brand-logo" aria-hidden="true">
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
               <path d="M17 8h1a4 4 0 1 1 0 8h-1"/>
               <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/>
-              <line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/>
+              <path d="M6 2v2M10 2v2M14 2v2"/>
             </svg>
           </div>
           <div>
             <h1 class="brand-title">Zeyn Coffee</h1>
-            <p class="brand-sub">Canlı Kafe Görev &amp; Ekip Sistemi</p>
+            <p class="brand-sub">Operasyon, Vardiya &amp; Ekip Paneli</p>
           </div>
         </div>
-        <button id="login-theme-btn" class="icon-btn" title="Gece / Gündüz Modu" aria-label="Tema değiştir">🌙</button>
+        <button id="login-theme-btn" class="icon-btn" title="Gece / Gündüz Modu" aria-label="Tema değiştir"></button>
       </div>
 
-      <p style="margin-top:18px; font-size:0.82rem; color:var(--text-muted); font-weight:600;">
-        1. Adını seç, 4 haneli PIN kodunu gir:
+      <p style="margin-top:18px; font-size:0.8rem; color:var(--text-muted); font-weight:600;">
+        Kullanıcı seçin ve 4 haneli PIN kodunuzu girin
       </p>
 
       <div id="login-staff-grid" class="staff-grid"></div>
 
       <div id="pin-box" class="pin-box hidden">
-        <p id="pin-prompt" style="text-align:center; font-size:0.84rem; font-weight:700;"></p>
+        <p id="pin-prompt" style="text-align:center; font-size:0.83rem; font-weight:700;"></p>
         <div class="pin-dots" id="pin-dots">
           <span class="pin-dot"></span>
           <span class="pin-dot"></span>
@@ -68,13 +68,15 @@
           <button type="button" class="pin-key" data-digit="9">9</button>
           <button type="button" class="pin-key action" id="pin-clear">Temizle</button>
           <button type="button" class="pin-key" data-digit="0">0</button>
-          <button type="button" class="pin-key action" id="pin-back">⌫</button>
+          <button type="button" class="pin-key action" id="pin-back" aria-label="Sil">
+            <svg class="ic" viewBox="0 0 24 24"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><line x1="18" y1="9" x2="12" y2="15"/><line x1="12" y1="9" x2="18" y2="15"/></svg>
+          </button>
         </div>
         <div id="pin-error" class="pin-error"></div>
       </div>
 
-      <p style="margin-top:16px; font-size:0.74rem; color:var(--text-soft); text-align:center;">
-        İlk Kurulum Admin PIN: <strong>1234</strong> • Ekip: <strong>1111 / 2222 / 3333</strong>
+      <p style="margin-top:16px; font-size:0.73rem; color:var(--text-soft); text-align:center;">
+        Yönetici PIN: <strong>1234</strong> &middot; Ekip: <strong>1111 / 2222 / 3333</strong>
       </p>
     </div>
   </section>
@@ -89,10 +91,10 @@
       <div class="topbar-inner">
         <div class="topbar-brand-wrap">
           <div class="brand-logo topbar-logo">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M17 8h1a4 4 0 1 1 0 8h-1"/>
               <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/>
-              <line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/>
+              <path d="M6 2v2M10 2v2M14 2v2"/>
             </svg>
           </div>
           <div style="min-width:0; flex:1;">
@@ -109,26 +111,36 @@
 
         <!-- Desktop Navigation -->
         <nav class="desktop-nav" aria-label="Ana menü">
-          <button class="nav-item active" data-nav="tasks">📋 Görevler</button>
-          <button class="nav-item" data-nav="calendar">📅 Takvim</button>
+          <button class="nav-item active" data-nav="tasks">
+            <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M9 12l2 2 4-4"/></svg>
+            <span>Görevler</span>
+          </button>
+          <button class="nav-item" data-nav="calendar">
+            <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            <span>Takvim</span>
+          </button>
           <button class="nav-item" data-nav="chat">
-            💬 Sohbet
+            <svg class="ic" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <span>Sohbet</span>
             <span id="nav-chat-badge" class="badge-count hidden">0</span>
           </button>
-          <button class="nav-item" data-nav="team">👑 Ekip</button>
+          <button class="nav-item" data-nav="team">
+            <svg class="ic" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <span>Ekip</span>
+          </button>
         </nav>
 
         <!-- Actions -->
         <div class="topbar-actions">
-          <button id="btn-notif" class="icon-btn" title="Bildirimleri aç/kapat" aria-label="Bildirimler">
-            <span id="notif-icon">🔔</span>
-          </button>
-          <button id="btn-theme" class="icon-btn" title="Tema değiştir" aria-label="Tema değiştir">🌙</button>
+          <button id="btn-notif" class="icon-btn" title="Bildirimleri aç/kapat" aria-label="Bildirimler"></button>
+          <button id="btn-theme" class="icon-btn" title="Tema değiştir" aria-label="Tema değiştir"></button>
           <button id="btn-add-task" class="btn-primary topbar-add-btn" aria-label="Görev Ekle" title="Yeni Görev Ekle">
-            <span>＋</span>
+            <svg class="ic" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
             <span class="btn-add-text">Görev Ekle</span>
           </button>
-          <button id="btn-logout" class="icon-btn" title="Çıkış / Kullanıcı Değiştir" aria-label="Çıkış yap">↪</button>
+          <button id="btn-logout" class="icon-btn" title="Çıkış / Kullanıcı Değiştir" aria-label="Çıkış yap">
+            <svg class="ic" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          </button>
         </div>
       </div>
     </header>
@@ -136,36 +148,45 @@
     <!-- Main Content -->
     <main class="main-wrap">
 
-      <!-- Hero Progress Strip -->
-      <section class="hero-card" id="hero-card">
-        <div class="hero-left">
-          <div class="progress-ring-wrap">
-            <svg viewBox="0 0 64 64">
-              <circle class="progress-ring-bg" cx="32" cy="32" r="26"></circle>
-              <circle id="progress-ring-fg" class="progress-ring-fg" cx="32" cy="32" r="26" stroke-dasharray="163.36" stroke-dashoffset="163.36"></circle>
-            </svg>
-            <div id="hero-percent" class="progress-ring-text tabular">0%</div>
+      <!-- Pinned Announcement Bar (Visible to everyone) -->
+      <div id="pinned-slot"></div>
+
+      <!-- Top Bento Row: Hero Progress + Weekly 2-Person Shift Ovals (Shown on Tasks view) -->
+      <section id="dashboard-bento" class="dashboard-bento">
+        <!-- Hero Card -->
+        <div class="hero-card">
+          <div class="hero-left">
+            <div class="progress-ring-wrap">
+              <svg viewBox="0 0 64 64">
+                <circle class="progress-ring-bg" cx="32" cy="32" r="26"></circle>
+                <circle id="progress-ring-fg" class="progress-ring-fg" cx="32" cy="32" r="26" stroke-dasharray="163.36" stroke-dashoffset="163.36"></circle>
+              </svg>
+              <div id="hero-percent" class="progress-ring-text tabular">0%</div>
+            </div>
+            <div style="min-width:0;">
+              <h2 id="hero-greeting" class="hero-greeting">İyi vardiyalar</h2>
+              <p id="hero-sub" class="hero-sub"></p>
+            </div>
           </div>
-          <div>
-            <h2 id="hero-greeting" class="hero-greeting">İyi vardiyalar ☕</h2>
-            <p id="hero-sub" class="hero-sub">Bugünün görev durumu canlı takip ediliyor</p>
+
+          <div class="hero-stats">
+            <div class="stat-chip">
+              <span class="stat-chip-label">Tamamlanan</span>
+              <span id="stat-done" class="stat-chip-val tabular" style="color:var(--sage);">0 / 26</span>
+            </div>
+            <div class="stat-chip">
+              <span class="stat-chip-label">Kalan Görev</span>
+              <span id="stat-left" class="stat-chip-val tabular" style="color:var(--brand);">26</span>
+            </div>
+            <div class="stat-chip">
+              <span class="stat-chip-label">2 Aylık Rutin</span>
+              <span id="stat-bimonthly" class="stat-chip-val" style="font-size:0.84rem; color:var(--danger);">Bekliyor</span>
+            </div>
           </div>
         </div>
 
-        <div class="hero-stats">
-          <div class="stat-chip">
-            <span class="stat-chip-label">Tamamlanan</span>
-            <span id="stat-done" class="stat-chip-val tabular" style="color:var(--sage);">0 / 26</span>
-          </div>
-          <div class="stat-chip">
-            <span class="stat-chip-label">Kalan Görev</span>
-            <span id="stat-left" class="stat-chip-val tabular" style="color:var(--brand);">26</span>
-          </div>
-          <div class="stat-chip">
-            <span class="stat-chip-label">2 Aylık Rutin</span>
-            <span id="stat-bimonthly" class="stat-chip-val" style="font-size:0.8rem; color:var(--danger);">Fare Zehri</span>
-          </div>
-        </div>
+        <!-- Weekly 2-Person Oval Shift Schedule -->
+        <div id="shift-card-root" class="shift-card"></div>
       </section>
 
       <!-- =====================================================
@@ -176,7 +197,7 @@
           <!-- Search + Quick Filter Pills -->
           <div class="filter-bar">
             <div class="search-wrap">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <svg class="ic" viewBox="0 0 24 24">
                 <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
               </svg>
               <input id="task-search" class="search-input" type="search" placeholder="Görev ara (espresso, lavabo, QR, branda)..." />
@@ -184,10 +205,22 @@
             <div class="pill-strip" id="filter-pills">
               <button class="filter-pill active" data-filter="all">Tümü</button>
               <button class="filter-pill" data-filter="pending">Bekleyenler</button>
-              <button class="filter-pill" data-filter="coffee">☕ Kahve &amp; Tost</button>
-              <button class="filter-pill" data-filter="kitchen">🍽️ Mutfak &amp; Bar</button>
-              <button class="filter-pill" data-filter="garden">🌿 Bahçe &amp; Masa</button>
-              <button class="filter-pill" data-filter="periodic">🔁 Haftalık / 2 Aylık</button>
+              <button class="filter-pill" data-filter="coffee">
+                <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/></svg>
+                <span>Kahve &amp; Tost</span>
+              </button>
+              <button class="filter-pill" data-filter="kitchen">
+                <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
+                <span>Mutfak &amp; Bar</span>
+              </button>
+              <button class="filter-pill" data-filter="garden">
+                <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+                <span>Bahçe &amp; Masa</span>
+              </button>
+              <button class="filter-pill" data-filter="periodic">
+                <svg class="ic ic-sm" viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+                <span>Periyodik</span>
+              </button>
             </div>
           </div>
 
@@ -195,25 +228,24 @@
           <div id="task-list-container"></div>
         </div>
 
-        <!-- Desktop Docked Chat -->
+        <!-- Desktop Docked Chat (Clean — No canned quick messages) -->
         <aside class="chat-card chat-dock" aria-label="Canlı Ekip Sohbeti">
           <div class="chat-header">
-            <div>
-              <h3 style="font-size:0.92rem; font-weight:800;">💬 Ekip Sohbeti</h3>
-              <p style="font-size:0.74rem; color:var(--text-muted);">Tüm ekip anlık görür</p>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <svg class="ic" style="color:var(--brand);" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              <div>
+                <h3 style="font-size:0.9rem; font-weight:800;">Ekip Sohbeti</h3>
+                <p style="font-size:0.72rem; color:var(--text-muted);">Yeni gün çizgisi 02:00 sonrası</p>
+              </div>
             </div>
             <span class="live-pill"><span class="pulse-dot"></span>Anlık</span>
           </div>
           <div id="dock-chat-messages" class="chat-messages"></div>
-          <div class="quick-chips">
-            <button type="button" class="quick-chip" data-quick="Espresso makinesi temizlendi ☕✅">Espresso OK</button>
-            <button type="button" class="quick-chip" data-quick="Buz / süt takviyesi lazım 🧊">Takviye lazım</button>
-            <button type="button" class="quick-chip" data-quick="Branda kontrol edildi 🌧️✅">Branda OK</button>
-            <button type="button" class="quick-chip" data-quick="Vardiya devri hazır 👋">Vardiya hazır</button>
-          </div>
           <form id="dock-chat-form" class="chat-form">
             <input id="dock-chat-input" class="chat-input" type="text" placeholder="Ekibe mesaj yaz..." autocomplete="off" />
-            <button type="submit" class="btn-primary" style="padding:9px 14px;">Gönder</button>
+            <button type="submit" class="btn-primary" style="padding:9px 13px;" aria-label="Gönder">
+              <svg class="ic" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            </button>
           </form>
         </aside>
       </section>
@@ -226,16 +258,20 @@
           <div class="cal-head">
             <div>
               <h3 id="cal-title" style="font-family:var(--font-display); font-size:1.15rem; font-weight:700;"></h3>
-              <p style="font-size:0.78rem; color:var(--text-muted);">Rutin görev takvimi — güne tıklayıp detayları görün</p>
+              <p style="font-size:0.77rem; color:var(--text-muted);">Rutin görev takvimi — güne tıklayıp detayları görün</p>
             </div>
             <div style="display:flex; gap:6px;">
-              <button id="cal-prev" class="btn-secondary" type="button">◀</button>
+              <button id="cal-prev" class="btn-secondary" type="button" aria-label="Önceki ay">
+                <svg class="ic ic-sm" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+              </button>
               <button id="cal-today" class="btn-secondary" type="button">Bugün</button>
-              <button id="cal-next" class="btn-secondary" type="button">▶</button>
+              <button id="cal-next" class="btn-secondary" type="button" aria-label="Sonraki ay">
+                <svg class="ic ic-sm" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+              </button>
             </div>
           </div>
 
-          <div style="display:flex; flex-wrap:wrap; gap:12px; font-size:0.74rem; color:var(--text-muted); margin-bottom:14px; padding-bottom:12px; border-bottom:1px solid var(--border);">
+          <div style="display:flex; flex-wrap:wrap; gap:12px; font-size:0.73rem; color:var(--text-muted); margin-bottom:14px; padding-bottom:12px; border-bottom:1px solid var(--border);">
             <span style="display:inline-flex; align-items:center; gap:5px;"><span class="cal-dot" style="background:var(--sage);"></span>Günlük</span>
             <span style="display:inline-flex; align-items:center; gap:5px;"><span class="cal-dot" style="background:var(--brand);"></span>Haftada 1–2 (Pzt &amp; Per)</span>
             <span style="display:inline-flex; align-items:center; gap:5px;"><span class="cal-dot" style="background:var(--amber);"></span>Haftada 1 (Pazar)</span>
@@ -250,33 +286,36 @@
 
         <div class="panel-card">
           <h4 id="cal-agenda-title" style="font-size:0.95rem; font-weight:800;"></h4>
-          <p id="cal-agenda-sub" style="font-size:0.78rem; color:var(--text-muted); margin-top:2px; margin-bottom:12px;"></p>
+          <p id="cal-agenda-sub" style="font-size:0.77rem; color:var(--text-muted); margin-top:2px; margin-bottom:12px;"></p>
           <div id="cal-agenda-list" style="display:flex; flex-direction:column; gap:8px; max-height:460px; overflow-y:auto;"></div>
         </div>
       </section>
 
       <!-- =====================================================
-           VIEW 3: FULL CHAT VIEW
+           VIEW 3: FULL CHAT VIEW (Clean — No canned messages)
            ===================================================== -->
       <section id="view-chat" class="hidden">
         <div class="chat-card chat-full">
           <div class="chat-header">
-            <div>
-              <h3 style="font-size:0.98rem; font-weight:800;">💬 Zeyn Coffee Ekip Sohbeti</h3>
-              <p style="font-size:0.76rem; color:var(--text-muted);">Mesajlar ve görev uyarıları tüm ekibe canlı düşer</p>
+            <div style="display:flex; align-items:center; gap:9px;">
+              <svg class="ic" style="color:var(--brand);" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              <div>
+                <h3 style="font-size:0.96rem; font-weight:800;">Zeyn Coffee Ekip Sohbeti</h3>
+                <p style="font-size:0.74rem; color:var(--text-muted);">Her gün 02:00 sonrası yeni gün çizgisi eklenir</p>
+              </div>
             </div>
-            <button id="btn-enable-push" class="btn-secondary" type="button">🔔 Bildirim İzni</button>
+            <button id="btn-enable-push" class="btn-secondary" type="button">
+              <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              <span>Bildirim</span>
+            </button>
           </div>
           <div id="full-chat-messages" class="chat-messages"></div>
-          <div class="quick-chips">
-            <button type="button" class="quick-chip" data-quick="Espresso makinesi temizlendi ☕✅">Espresso OK ☕</button>
-            <button type="button" class="quick-chip" data-quick="Lavabo domestoslandı 🧼✅">Lavabo OK 🧼</button>
-            <button type="button" class="quick-chip" data-quick="Bahçe ve QR standlar silindi 🌿✅">Bahçe OK 🌿</button>
-            <button type="button" class="quick-chip" data-quick="Buz / süt takviyesi lazım 🧊">Takviye lazım 🧊</button>
-          </div>
           <form id="full-chat-form" class="chat-form">
             <input id="full-chat-input" class="chat-input" type="text" placeholder="Ekibe mesaj yaz..." autocomplete="off" />
-            <button type="submit" class="btn-primary">Gönder</button>
+            <button type="submit" class="btn-primary">
+              <span>Gönder</span>
+              <svg class="ic ic-sm" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            </button>
           </form>
         </div>
       </section>
@@ -289,20 +328,26 @@
         <div class="panel-card">
           <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px;">
             <div>
-              <h3 style="font-size:1rem; font-weight:800;">👥 Zeyn Coffee Ekibi</h3>
-              <p id="team-subtitle" style="font-size:0.78rem; color:var(--text-muted);"></p>
+              <h3 style="font-size:1rem; font-weight:800;">Zeyn Coffee Ekibi</h3>
+              <p id="team-subtitle" style="font-size:0.77rem; color:var(--text-muted);"></p>
             </div>
-            <button id="btn-open-add-user" class="btn-primary hidden" type="button">＋ Çalışan Ekle</button>
+            <button id="btn-open-add-user" class="btn-primary hidden" type="button">
+              <svg class="ic ic-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              <span>Çalışan Ekle</span>
+            </button>
           </div>
           <div id="staff-list" style="display:flex; flex-direction:column; gap:10px;"></div>
         </div>
 
-        <!-- Admin Controls & Free Cloud Connection -->
-        <div style="display:flex; flex-direction:column; gap:16px;">
+        <!-- Admin Controls & Cloud Connection -->
+        <div style="display:flex; flex-direction:column; gap:14px;">
           <div id="admin-cloud-card" class="panel-card hidden">
-            <h3 style="font-size:0.95rem; font-weight:800; margin-bottom:4px;">☁️ Ücretsiz Canlı Bulut (Supabase)</h3>
-            <p style="font-size:0.78rem; color:var(--text-muted); margin-bottom:14px;">
-              Tüm telefonların aynı anda canlı senkronize olması için ücretsiz Supabase proje bilgilerinizi buraya girebilirsiniz.
+            <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
+              <svg class="ic" style="color:var(--sage);" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+              <h3 style="font-size:0.94rem; font-weight:800;">Canlı Bulut Bağlantısı (Supabase)</h3>
+            </div>
+            <p style="font-size:0.77rem; color:var(--text-muted); margin-bottom:14px;">
+              Görevler, vardiya çizelgesi, sabit duyuru ve sohbet tüm cihazlarda anlık senkronize edilir.
             </p>
             <form id="cloud-config-form">
               <div class="form-group">
@@ -321,56 +366,67 @@
           </div>
 
           <div id="admin-ops-card" class="panel-card hidden">
-            <h3 style="font-size:0.95rem; font-weight:800; margin-bottom:4px;">⚙️ Yönetici İşlemleri</h3>
-            <p style="font-size:0.78rem; color:var(--text-muted); margin-bottom:14px;">
-              Günlük görevler her gece otomatik yeni tarihe geçer. İsterseniz bugünkü işaretleri manuel sıfırlayabilirsiniz.
+            <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
+              <svg class="ic" style="color:var(--brand);" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>
+              <h3 style="font-size:0.94rem; font-weight:800;">Yönetici İşlemleri</h3>
+            </div>
+            <p style="font-size:0.77rem; color:var(--text-muted); margin-bottom:14px;">
+              Görev silme, vardiya düzenleme ve sabit duyuru yetkisi yalnızca Kafe Adminine açıktır.
             </p>
             <div style="display:flex; flex-wrap:wrap; gap:8px;">
-              <button type="button" id="btn-reset-today" class="btn-secondary">↺ Bugünkü İşaretleri Sıfırla</button>
+              <button type="button" id="btn-reset-today" class="btn-secondary">
+                <svg class="ic ic-sm" viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+                <span>Bugünkü İşaretleri Sıfırla</span>
+              </button>
               <button type="button" id="btn-restore-defaults" class="btn-danger-soft">Sabit 26 Görevi Geri Yükle</button>
             </div>
           </div>
 
           <div id="non-admin-notice" class="panel-card hidden">
-            <h3 style="font-size:0.95rem; font-weight:800; margin-bottom:6px;">🔒 Kafe Admin Yetkisi</h3>
-            <p style="font-size:0.82rem; color:var(--text-muted);">
-              Yeni çalışan ekleme, silme ve bulut ayarları sadece <strong>Kafe Admini</strong> hesabından yapılabilir. Görev ekleme/silme ve sohbet tüm çalışanlara açıktır.
+            <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+              <svg class="ic" style="color:var(--text-muted);" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              <h3 style="font-size:0.94rem; font-weight:800;">Kafe Admin Yetkisi</h3>
+            </div>
+            <p style="font-size:0.81rem; color:var(--text-muted);">
+              Çalışan ekleme/silme, görev silme, vardiya düzenleme ve sabit duyuru yönetimi yalnızca <strong>Kafe Admini</strong> hesabından yapılır. Görev ekleme, tamamlama ve ekip sohbeti herkese açıktır.
             </p>
           </div>
         </div>
       </section>
     </main>
 
-    <!-- Mobile Bottom Dock -->
+    <!-- Mobile Bottom Dock (Crisp SVG Icons) -->
     <nav class="mobile-dock" aria-label="Mobil menü">
       <button class="dock-btn active" data-nav="tasks">
-        <span style="font-size:1.15rem;">📋</span>
+        <svg class="ic ic-lg" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M9 12l2 2 4-4"/></svg>
         <span>Görevler</span>
       </button>
       <button class="dock-btn" data-nav="calendar">
-        <span style="font-size:1.15rem;">📅</span>
+        <svg class="ic ic-lg" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
         <span>Takvim</span>
       </button>
       <button class="dock-btn" data-nav="chat">
-        <span style="font-size:1.15rem;">💬</span>
+        <svg class="ic ic-lg" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
         <span>Sohbet</span>
         <span id="dock-chat-badge" class="badge-count hidden" style="position:absolute; top:3px; right:16%;">0</span>
       </button>
       <button class="dock-btn" data-nav="team">
-        <span style="font-size:1.15rem;">👑</span>
+        <svg class="ic ic-lg" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
         <span>Ekip</span>
       </button>
     </nav>
   </div>
 
   <!-- =========================================================
-       MODAL: ADD TASK (Everyone can use)
+       MODAL: ADD TASK (Everyone can add; only Admin can delete)
        ========================================================= -->
   <div id="modal-task" class="modal-backdrop hidden">
     <div class="modal-sheet">
       <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;">
-        <h3 style="font-family:var(--font-display); font-size:1.15rem; font-weight:700;">＋ Yeni Görev Ekle</h3>
-        <button type="button" class="icon-btn" data-close-modal="modal-task">✕</button>
+        <h3 style="font-family:var(--font-display); font-size:1.12rem; font-weight:700;">Yeni Görev Ekle</h3>
+        <button type="button" class="icon-btn" data-close-modal="modal-task" aria-label="Kapat">
+          <svg class="ic" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
       </div>
       <form id="form-add-task">
         <div class="form-group">
@@ -385,9 +441,9 @@
           <div class="form-group">
             <label class="form-label" for="task-cat-in">Alan</label>
             <select id="task-cat-in" class="form-control">
-              <option value="coffee">☕ Kahve, Çay &amp; Tost</option>
-              <option value="kitchen">🍽️ Mutfak, Bar &amp; Soğutucular</option>
-              <option value="garden">🌿 Bahçe, Masa &amp; Ortak</option>
+              <option value="coffee">Kahve, Çay &amp; Tost</option>
+              <option value="kitchen">Mutfak, Bar &amp; Soğutucular</option>
+              <option value="garden">Bahçe, Masa &amp; Ortak</option>
             </select>
           </div>
           <div class="form-group">
@@ -401,7 +457,7 @@
             </select>
           </div>
         </div>
-        <label style="display:flex; align-items:center; gap:8px; font-size:0.82rem; font-weight:600; margin-bottom:16px; cursor:pointer;">
+        <label style="display:flex; align-items:center; gap:8px; font-size:0.81rem; font-weight:600; margin-bottom:16px; cursor:pointer;">
           <input id="task-urgent-in" type="checkbox" style="width:16px; height:16px; accent-color:var(--brand);" />
           <span>Acil olarak işaretle ve sohbete bildirim bırak</span>
         </label>
@@ -419,8 +475,10 @@
   <div id="modal-user" class="modal-backdrop hidden">
     <div class="modal-sheet">
       <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;">
-        <h3 style="font-family:var(--font-display); font-size:1.15rem; font-weight:700;">👤 Yeni Çalışan Ekle</h3>
-        <button type="button" class="icon-btn" data-close-modal="modal-user">✕</button>
+        <h3 style="font-family:var(--font-display); font-size:1.12rem; font-weight:700;">Yeni Çalışan Ekle</h3>
+        <button type="button" class="icon-btn" data-close-modal="modal-user" aria-label="Kapat">
+          <svg class="ic" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
       </div>
       <form id="form-add-user">
         <div class="form-group">
@@ -437,13 +495,40 @@
             <input id="user-pin-in" class="form-control" required pattern="[0-9]{4}" maxlength="4" inputmode="numeric" placeholder="Örn. 4444" />
           </div>
         </div>
-        <label style="display:flex; align-items:center; gap:8px; font-size:0.82rem; font-weight:600; margin-bottom:16px; cursor:pointer;">
+        <label style="display:flex; align-items:center; gap:8px; font-size:0.81rem; font-weight:600; margin-bottom:16px; cursor:pointer;">
           <input id="user-admin-in" type="checkbox" style="width:16px; height:16px; accent-color:var(--brand);" />
-          <span>Kafe Admini yetkisi ver (kullanıcı ekleyip silebilir)</span>
+          <span>Kafe Admini yetkisi ver</span>
         </label>
         <div style="display:flex; justify-content:flex-end; gap:8px;">
           <button type="button" class="btn-secondary" data-close-modal="modal-user">Vazgeç</button>
           <button type="submit" class="btn-primary">Çalışanı Ekle</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL: PINNED ANNOUNCEMENT (Admin)
+       ========================================================= -->
+  <div id="modal-pin" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;">
+        <h3 style="font-family:var(--font-display); font-size:1.12rem; font-weight:700;">Sabit Duyuru</h3>
+        <button type="button" class="icon-btn" data-close-modal="modal-pin" aria-label="Kapat">
+          <svg class="ic" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <form id="form-pin">
+        <div class="form-group">
+          <label class="form-label" for="pin-text-in">Panelde herkesin göreceği sabit mesaj</label>
+          <textarea id="pin-text-in" class="form-control" rows="3" required placeholder="Örn. Yarın 11:00'de kahve çekirdeği teslimatı gelecek, depo kontrol edilecek."></textarea>
+        </div>
+        <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+          <button type="button" id="btn-clear-pin-modal" class="btn-danger-soft">Sabiti Kaldır</button>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="btn-secondary" data-close-modal="modal-pin">Vazgeç</button>
+            <button type="submit" class="btn-primary">Başa Sabitle</button>
+          </div>
         </div>
       </form>
     </div>
