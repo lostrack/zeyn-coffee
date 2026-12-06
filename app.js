@@ -1123,12 +1123,54 @@
     return `${mondayDate.getDate()} ${m1} – ${sun.getDate()} ${m2}`;
   }
 
+  function resolveShiftPeople(std) {
+    const staff = Array.isArray(appState.staff) ? appState.staff : [];
+    const preferred = [
+      ...staff.filter(u => u.name !== 'Zeyn Admin' && !/yönetici/i.test(u.role_title || '')),
+      ...staff.filter(u => u.name === 'Zeyn Admin' || /yönetici/i.test(u.role_title || ''))
+    ];
+
+    let pA = staff.find(u => std.personAId && u.id === std.personAId)
+      || staff.find(u => std.personAName && u.name === std.personAName)
+      || preferred[0]
+      || null;
+
+    let pB = staff.find(u => std.personBId && u.id === std.personBId)
+      || staff.find(u => std.personBName && u.name === std.personBName)
+      || preferred.find(u => !pA || u.id !== pA.id)
+      || preferred[1]
+      || pA
+      || null;
+
+    if (pA && pB && pA.id === pB.id && preferred.length > 1) {
+      pB = preferred.find(u => u.id !== pA.id) || pB;
+    }
+
+    const nameA = pA ? pA.name : (std.personAName || 'Çalışan 1');
+    const nameB = pB ? pB.name : (std.personBName || 'Çalışan 2');
+    const sameInitial = firstLetter(nameA) === firstLetter(nameB);
+    const shortA = sameInitial ? nameA.trim().slice(0, 2) : firstLetter(nameA);
+    const shortB = sameInitial ? nameB.trim().slice(0, 2) : firstLetter(nameB);
+
+    return {
+      personAId: pA ? pA.id : (std.personAId || ''),
+      personBId: pB ? pB.id : (std.personBId || ''),
+      personAName: nameA,
+      personBName: nameB,
+      shortA,
+      shortB,
+      colorA: std.colorA || pA?.avatar_color || '#A85328',
+      colorB: std.colorB || pB?.avatar_color || '#2A5E45'
+    };
+  }
+
   function renderShiftSchedule() {
     const root = document.getElementById('shift-card-root');
     if (!root) return;
     // Everyone can edit shifts & standard!
     const canEditShift = !!appState.currentUser;
     const std = getShiftStandard();
+    const resolved = resolveShiftPeople(std);
 
     const monday = getViewedWeekMonday();
     const weekData = getActiveWeekShift(monday);
@@ -1155,9 +1197,7 @@
       ? `<span class="shift-week-badge override">Özel Düzenleme</span>`
       : `<span class="shift-week-badge">${offsetLabel} · ${formatWeekRange(monday)}</span>`;
 
-    const staffOptions = appState.staff.map(s => s.name);
-    if (!staffOptions.includes(std.personAName)) staffOptions.push(std.personAName);
-    if (!staffOptions.includes(std.personBName)) staffOptions.push(std.personBName);
+    const staffList = appState.staff || [];
 
     root.innerHTML = `
       <div class="shift-top">
@@ -1191,13 +1231,13 @@
       <div class="shift-legend">
         <div class="shift-workers">
           <span class="worker-pill">
-            <span class="worker-swatch" style="background:${escapeHtml(std.colorA)};"></span>
-            <span>${escapeHtml(std.personAName)}</span>
+            <span class="worker-swatch" style="background:${escapeHtml(resolved.colorA)};"></span>
+            <span>${escapeHtml(resolved.personAName)}</span>
             <span class="worker-days tabular">${totals.daysA} gün</span>
           </span>
           <span class="worker-pill">
-            <span class="worker-swatch" style="background:${escapeHtml(std.colorB)};"></span>
-            <span>${escapeHtml(std.personBName)}</span>
+            <span class="worker-swatch" style="background:${escapeHtml(resolved.colorB)};"></span>
+            <span>${escapeHtml(resolved.personBName)}</span>
             <span class="worker-days tabular">${totals.daysB} gün</span>
           </span>
         </div>
@@ -1213,13 +1253,13 @@
           dt.setDate(dt.getDate() + idx);
           const isToday = !editingStandard && toISODate(dt) === todayKey;
 
-          const amBg = day.am === 'A' ? std.colorA : day.am === 'B' ? std.colorB : '';
-          const pmBg = day.pm === 'A' ? std.colorA : day.pm === 'B' ? std.colorB : '';
-          const amTxt = day.am === 'A' ? firstLetter(std.personAName) : day.am === 'B' ? firstLetter(std.personBName) : '';
-          const pmTxt = day.pm === 'A' ? firstLetter(std.personAName) : day.pm === 'B' ? firstLetter(std.personBName) : '';
+          const amBg = day.am === 'A' ? resolved.colorA : day.am === 'B' ? resolved.colorB : '';
+          const pmBg = day.pm === 'A' ? resolved.colorA : day.pm === 'B' ? resolved.colorB : '';
+          const amTxt = day.am === 'A' ? resolved.shortA : day.am === 'B' ? resolved.shortB : '';
+          const pmTxt = day.pm === 'A' ? resolved.shortA : day.pm === 'B' ? resolved.shortB : '';
 
-          const amTitle = `${DAY_FULL[idx]} Sabah: ${day.am === 'A' ? std.personAName : day.am === 'B' ? std.personBName : 'Boş'}`;
-          const pmTitle = `${DAY_FULL[idx]} Akşam: ${day.pm === 'A' ? std.personAName : day.pm === 'B' ? std.personBName : 'Boş'}`;
+          const amTitle = `${DAY_FULL[idx]} Sabah: ${day.am === 'A' ? resolved.personAName : day.am === 'B' ? resolved.personBName : 'Boş'}`;
+          const pmTitle = `${DAY_FULL[idx]} Akşam: ${day.pm === 'A' ? resolved.personAName : day.pm === 'B' ? resolved.personBName : 'Boş'}`;
 
           return `
             <div class="shift-day-col ${isToday ? 'today' : ''}">
@@ -1231,12 +1271,12 @@
                 <button type="button" class="shift-half am ${day.am ? '' : 'empty'} editable"
                   data-day-idx="${idx}" data-slot="am" title="${escapeHtml(amTitle)}"
                   style="${amBg ? `background:${escapeHtml(amBg)};` : ''}">
-                  ${amTxt}
+                  ${escapeHtml(amTxt)}
                 </button>
                 <button type="button" class="shift-half pm ${day.pm ? '' : 'empty'} editable"
                   data-day-idx="${idx}" data-slot="pm" title="${escapeHtml(pmTitle)}"
                   style="${pmBg ? `background:${escapeHtml(pmBg)};` : ''}">
-                  ${pmTxt}
+                  ${escapeHtml(pmTxt)}
                 </button>
               </div>
               ${isToday ? '<span class="shift-today-dot" aria-label="Bugün"></span>' : '<span style="height:5px;"></span>'}
@@ -1249,21 +1289,21 @@
         <div class="shift-standard-bar">
           <div class="shift-select-row">
             <label style="display:inline-flex; align-items:center; gap:5px; font-weight:700;">
-              <span class="worker-swatch" style="background:${escapeHtml(std.colorA)};"></span>
+              <span class="worker-swatch" style="background:${escapeHtml(resolved.colorA)};"></span>
               <select id="std-person-a" class="mini-select">
-                ${staffOptions.map(n => `<option value="${escapeHtml(n)}" ${n === std.personAName ? 'selected' : ''}>${escapeHtml(n)}</option>`).join('')}
+                ${staffList.map(u => `<option value="${escapeHtml(u.id)}" ${u.id === resolved.personAId ? 'selected' : ''}>${escapeHtml(u.name)}</option>`).join('')}
               </select>
               <select id="std-color-a" class="mini-select">
-                ${SHIFT_PALETTE.map(c => `<option value="${c.hex}" ${c.hex === std.colorA ? 'selected' : ''}>${c.name}</option>`).join('')}
+                ${SHIFT_PALETTE.map(c => `<option value="${c.hex}" ${c.hex === resolved.colorA ? 'selected' : ''}>${c.name}</option>`).join('')}
               </select>
             </label>
             <label style="display:inline-flex; align-items:center; gap:5px; font-weight:700;">
-              <span class="worker-swatch" style="background:${escapeHtml(std.colorB)};"></span>
+              <span class="worker-swatch" style="background:${escapeHtml(resolved.colorB)};"></span>
               <select id="std-person-b" class="mini-select">
-                ${staffOptions.map(n => `<option value="${escapeHtml(n)}" ${n === std.personBName ? 'selected' : ''}>${escapeHtml(n)}</option>`).join('')}
+                ${staffList.map(u => `<option value="${escapeHtml(u.id)}" ${u.id === resolved.personBId ? 'selected' : ''}>${escapeHtml(u.name)}</option>`).join('')}
               </select>
               <select id="std-color-b" class="mini-select">
-                ${SHIFT_PALETTE.map(c => `<option value="${c.hex}" ${c.hex === std.colorB ? 'selected' : ''}>${c.name}</option>`).join('')}
+                ${SHIFT_PALETTE.map(c => `<option value="${c.hex}" ${c.hex === resolved.colorB ? 'selected' : ''}>${c.name}</option>`).join('')}
               </select>
             </label>
           </div>
@@ -1294,18 +1334,23 @@
       document.getElementById('std-tab-a').onclick = () => { appState.shiftStandardTab = 'A'; renderShiftSchedule(); };
       document.getElementById('std-tab-b').onclick = () => { appState.shiftStandardTab = 'B'; renderShiftSchedule(); };
       document.getElementById('std-preset').onclick = async () => {
-        const cur = getShiftStandard();
         const fresh = createDefaultShiftStandard();
-        fresh.personAName = cur.personAName;
-        fresh.personBName = cur.personBName;
-        fresh.colorA = cur.colorA;
-        fresh.colorB = cur.colorB;
+        fresh.personAId = resolved.personAId;
+        fresh.personBId = resolved.personBId;
+        fresh.personAName = resolved.personAName;
+        fresh.personBName = resolved.personBName;
+        fresh.colorA = resolved.colorA;
+        fresh.colorB = resolved.colorB;
         await saveSetting('shift_standard', fresh);
         renderShiftSchedule();
         showToast('Şablon Uygulandı', 'Pzt yarım · 2.5 / 4.5 gün döngüsü kaydedildi.', 'success');
       };
       document.getElementById('std-mirror').onclick = async () => {
         const nextStd = cloneData(getShiftStandard());
+        nextStd.personAId = resolved.personAId;
+        nextStd.personBId = resolved.personBId;
+        nextStd.personAName = resolved.personAName;
+        nextStd.personBName = resolved.personBName;
         nextStd.weekB = nextStd.weekA.map(d => ({
           am: d.am === 'A' ? 'B' : d.am === 'B' ? 'A' : null,
           pm: d.pm === 'A' ? 'B' : d.pm === 'B' ? 'A' : null
@@ -1319,8 +1364,14 @@
         if (sel) {
           sel.onchange = async () => {
             const nextStd = cloneData(getShiftStandard());
-            nextStd.personAName = document.getElementById('std-person-a').value;
-            nextStd.personBName = document.getElementById('std-person-b').value;
+            const idA = document.getElementById('std-person-a').value;
+            const idB = document.getElementById('std-person-b').value;
+            const uA = staffList.find(u => u.id === idA);
+            const uB = staffList.find(u => u.id === idB);
+            nextStd.personAId = idA;
+            nextStd.personBId = idB;
+            nextStd.personAName = uA ? uA.name : resolved.personAName;
+            nextStd.personBName = uB ? uB.name : resolved.personBName;
             nextStd.colorA = document.getElementById('std-color-a').value;
             nextStd.colorB = document.getElementById('std-color-b').value;
             await saveSetting('shift_standard', nextStd);
