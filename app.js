@@ -75,6 +75,9 @@
     rotate: `<svg class="ic ic-sm" viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>`,
     chevLeft: `<svg class="ic ic-sm" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>`,
     chevRight: `<svg class="ic ic-sm" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>`,
+    chevUp: `<svg class="ic ic-sm" viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"/></svg>`,
+    chevDown: `<svg class="ic ic-sm" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>`,
+    layers: `<svg class="ic" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>`,
     edit: `<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`,
     sliders: `<svg class="ic ic-sm" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>`,
     swap: `<svg class="ic ic-sm" viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>`,
@@ -89,19 +92,83 @@
   const LS_SESSION_KEY = 'zeyn_coffee_session_v1';
   const LS_THEME_KEY = 'zeyn_coffee_theme_v1';
 
-  const CATEGORIES = {
-    coffee: { id: 'coffee', icon: ICONS.coffee, name: 'Kahve, Çay & Tost Alanı' },
-    kitchen: { id: 'kitchen', icon: ICONS.kitchen, name: 'Mutfak, Bar, Tezgah & Soğutucular' },
-    garden: { id: 'garden', icon: ICONS.garden, name: 'Bahçe, Masa & Ortak Alanlar' }
-  };
+  const DEFAULT_CATEGORIES = [
+    { id: 'bahce', name: 'Bahçe', icon: 'garden' },
+    { id: 'bar', name: 'Bar', icon: 'coffee' },
+    { id: 'ust_kat', name: 'Üst Kat', icon: 'layers' }
+  ];
 
-  const FREQ_META = {
-    daily: { label: 'Günlük', cls: 'daily' },
-    weekly12: { label: 'Haftada 1–2', cls: 'weekly12' },
-    weekly1: { label: 'Haftada 1', cls: 'weekly1' },
-    bimonthly: { label: '2 Ayda 1', cls: 'bimonthly' },
-    custom: { label: 'Ek Görev', cls: '' }
-  };
+  function getCategories() {
+    const saved = appState.settings?.task_categories;
+    if (Array.isArray(saved) && saved.length > 0) return saved;
+    return DEFAULT_CATEGORIES;
+  }
+
+  function normalizeCategoryId(catId) {
+    if (catId === 'garden') return 'bahce';
+    if (catId === 'coffee' || catId === 'kitchen') return 'bar';
+    const cats = getCategories();
+    if (cats.some(c => c.id === catId)) return catId;
+    return cats[0]?.id || 'bahce';
+  }
+
+  function getCategoryMeta(catId) {
+    const norm = normalizeCategoryId(catId);
+    const found = getCategories().find(c => c.id === norm) || getCategories()[0];
+    return {
+      id: found.id,
+      name: found.name,
+      iconKey: found.icon || 'coffee',
+      icon: ICONS[found.icon] || ICONS.coffee
+    };
+  }
+
+  const WEEKDAY_NAMES_JS = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+  const WEEKDAY_SHORT_JS = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
+
+  function getTaskScheduleDays(task) {
+    if (Array.isArray(task.schedule_days) && task.schedule_days.length > 0) {
+      return task.schedule_days.map(Number).filter(n => n >= 0 && n <= 6);
+    }
+    if (task.frequency === 'weekly12') return [1, 4]; // Pzt, Per
+    if (task.frequency === 'weekly1') return [0]; // Pazar
+    return [];
+  }
+
+  function isTaskDueOnDate(task, bizDate) {
+    const f = task.frequency;
+    if (f === 'daily') return true;
+    if (f === 'custom') {
+      if (!task.created_at) return true;
+      const createdBiz = getTaskBusinessDate(new Date(task.created_at));
+      return toISODate(createdBiz) === toISODate(bizDate);
+    }
+    if (f === 'bimonthly') {
+      return bizDate.getDate() === 15 && bizDate.getMonth() % 2 === 1;
+    }
+    const days = getTaskScheduleDays(task);
+    if (days.length > 0) {
+      return days.includes(bizDate.getDay());
+    }
+    return true;
+  }
+
+  function formatTaskFreqBadge(task) {
+    const f = task.frequency;
+    if (f === 'daily') return { label: 'Günlük', cls: 'daily' };
+    if (f === 'custom') return { label: 'Tek Seferlik', cls: '' };
+    if (f === 'bimonthly') return { label: '2 Ayda 1', cls: 'bimonthly' };
+    const days = getTaskScheduleDays(task);
+    if (days.length === 1) {
+      return { label: `Her ${WEEKDAY_NAMES_JS[days[0]]}`, cls: 'weekly1' };
+    }
+    if (days.length > 1) {
+      const order = [1, 2, 3, 4, 5, 6, 0];
+      const sorted = [...days].sort((a, b) => order.indexOf(a) - order.indexOf(b));
+      return { label: sorted.map(d => WEEKDAY_SHORT_JS[d]).join(', '), cls: 'weekly12' };
+    }
+    return { label: 'Rutin', cls: 'weekly12' };
+  }
 
   const AVATAR_COLORS = ['#A85328', '#2A5E45', '#7C5A3C', '#4A5D6E', '#8F4F5A', '#5E6B3C'];
   const SHIFT_PALETTE = [
@@ -124,34 +191,37 @@
   ];
 
   const DEFAULT_TASKS = [
-    { id: 't1', category: 'coffee', title: 'Espresso makine parçaları', description: 'Her gün yıkanacak.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
-    { id: 't2', category: 'coffee', title: 'Espresso posa kutusu', description: 'Haftada 1–2 kez yıkanacak.', frequency: 'weekly12', urgent: false, created_by: 'Zeyn Admin' },
-    { id: 't3', category: 'coffee', title: "Süt pitcher'ları", description: 'Yıkanacak ve altları silinecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
-    { id: 't4', category: 'coffee', title: 'Çay ocağı', description: 'Her gün yıkanacak.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
-    { id: 't5', category: 'coffee', title: 'Çay demlikleri', description: 'İçinde çay posası bırakılmayacak ve haftada 1 kez kaynar/temiz suyla yıkanacak.', frequency: 'weekly1', urgent: false, created_by: 'Zeyn Admin' },
-    { id: 't6', category: 'coffee', title: 'Filtre kahve tepsileri', description: 'Filtre kahve altındaki tepsiler yıkanacak.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
-    { id: 't7', category: 'coffee', title: 'Türk kahvesi cezveleri', description: 'Yıkanacak ve altları silinecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
-    { id: 't8', category: 'coffee', title: 'Makine tozları', description: 'Kullanılan makinelerin (filtre kahve makinesi, küçük espresso makinesi, değirmen) tozları alınacak.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
-    { id: 't9', category: 'coffee', title: 'Tost alanı', description: 'Temizlenecek, ekmek kırıntısı bırakılmayacak; tosta kullanılan aletler her kullanımda temizlenecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
+    // 1. Bahçe
+    { id: 't19', category: 'bahce', sort_order: 1, title: 'Bahçe', description: 'Her gün silinecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
+    { id: 't20', category: 'bahce', sort_order: 2, title: 'Bahçe çöp kovaları', description: 'Her gün silinecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
+    { id: 't21', category: 'bahce', sort_order: 3, title: 'Bahçedeki bar masaları', description: 'Her gün silinecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
+    { id: 't22', category: 'bahce', sort_order: 4, title: 'Bahçedeki iç cam pervazları', description: 'Her gün silinecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
+    { id: 't25', category: 'bahce', sort_order: 5, title: 'Köşe taraftaki branda', description: 'İçi su ile doluysa boşaltılacak.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
+    { id: 't26', category: 'bahce', sort_order: 6, title: 'Örümcek ağları kontrolü', description: 'Örümcek ağları günlük kontrol edilip temizlenecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
 
-    { id: 't10', category: 'kitchen', title: 'Bar (iç ve dış)', description: 'Her gün süpürülüp silinecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
-    { id: 't11', category: 'kitchen', title: 'Tezgahlar', description: 'Tüm tezgahlar silinecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
-    { id: 't12', category: 'kitchen', title: 'Tatlı dolabı', description: 'Üstü silinecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
-    { id: 't13', category: 'kitchen', title: 'Mini buzdolapları', description: 'İç ve dış yüzeyleri silinecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
-    { id: 't14', category: 'kitchen', title: 'Bulaşık makinesi', description: 'Suyu her gün yenilenecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
-    { id: 't15', category: 'kitchen', title: 'Mutfak lavabosu', description: 'İçi haftada 1–2 kez domestoslanacak.', frequency: 'weekly12', urgent: false, created_by: 'Zeyn Admin' },
-    { id: 't16', category: 'kitchen', title: 'Sunum tepsileri', description: 'Silinecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
-    { id: 't17', category: 'kitchen', title: '"Monin" yazılı mop ve çevresi', description: 'Servis bırakılan mop ve çevresi silinecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
-    { id: 't18', category: 'kitchen', title: 'Fare zehri uygulaması', description: '2 ayda bir atılacak ve kontrol edilecek.', frequency: 'bimonthly', urgent: true, created_by: 'Zeyn Admin' },
+    // 2. Bar
+    { id: 't1', category: 'bar', sort_order: 1, title: 'Espresso makine parçaları', description: 'Her gün yıkanacak.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
+    { id: 't2', category: 'bar', sort_order: 2, title: 'Espresso posa kutusu', description: 'Haftada 1–2 kez yıkanacak.', frequency: 'weekly12', schedule_days: [1, 4], urgent: false, created_by: 'Zeyn Admin' },
+    { id: 't3', category: 'bar', sort_order: 3, title: "Süt pitcher'ları", description: 'Yıkanacak ve altları silinecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
+    { id: 't4', category: 'bar', sort_order: 4, title: 'Çay ocağı', description: 'Her gün yıkanacak.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
+    { id: 't5', category: 'bar', sort_order: 5, title: 'Çay demlikleri', description: 'İçinde çay posası bırakılmayacak ve haftada 1 kez kaynar/temiz suyla yıkanacak.', frequency: 'weekly1', schedule_days: [0], urgent: false, created_by: 'Zeyn Admin' },
+    { id: 't6', category: 'bar', sort_order: 6, title: 'Filtre kahve tepsileri', description: 'Filtre kahve altındaki tepsiler yıkanacak.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
+    { id: 't7', category: 'bar', sort_order: 7, title: 'Türk kahvesi cezveleri', description: 'Yıkanacak ve altları silinecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
+    { id: 't8', category: 'bar', sort_order: 8, title: 'Makine tozları', description: 'Kullanılan makinelerin (filtre kahve makinesi, küçük espresso makinesi, değirmen) tozları alınacak.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
+    { id: 't9', category: 'bar', sort_order: 9, title: 'Tost alanı', description: 'Temizlenecek, ekmek kırıntısı bırakılmayacak; tosta kullanılan aletler her kullanımda temizlenecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
+    { id: 't10', category: 'bar', sort_order: 10, title: 'Bar (iç ve dış)', description: 'Her gün süpürülüp silinecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
+    { id: 't11', category: 'bar', sort_order: 11, title: 'Tezgahlar', description: 'Tüm tezgahlar silinecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
+    { id: 't12', category: 'bar', sort_order: 12, title: 'Tatlı dolabı', description: 'Üstü silinecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
+    { id: 't13', category: 'bar', sort_order: 13, title: 'Mini buzdolapları', description: 'İç ve dış yüzeyleri silinecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
+    { id: 't14', category: 'bar', sort_order: 14, title: 'Bulaşık makinesi', description: 'Suyu her gün yenilenecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
+    { id: 't15', category: 'bar', sort_order: 15, title: 'Mutfak lavabosu', description: 'İçi haftada 1–2 kez domestoslanacak.', frequency: 'weekly12', schedule_days: [1, 4], urgent: false, created_by: 'Zeyn Admin' },
+    { id: 't16', category: 'bar', sort_order: 16, title: 'Sunum tepsileri', description: 'Silinecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
+    { id: 't17', category: 'bar', sort_order: 17, title: '"Monin" yazılı mop ve çevresi', description: 'Servis bırakılan mop ve çevresi silinecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
+    { id: 't18', category: 'bar', sort_order: 18, title: 'Fare zehri uygulaması', description: '2 ayda bir atılacak ve kontrol edilecek.', frequency: 'bimonthly', urgent: true, created_by: 'Zeyn Admin' },
 
-    { id: 't19', category: 'garden', title: 'Bahçe', description: 'Her gün silinecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
-    { id: 't20', category: 'garden', title: 'Bahçe çöp kovaları', description: 'Her gün silinecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
-    { id: 't21', category: 'garden', title: 'Bahçedeki bar masaları', description: 'Her gün silinecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
-    { id: 't22', category: 'garden', title: 'Bahçedeki iç cam pervazları', description: 'Her gün silinecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
-    { id: 't23', category: 'garden', title: 'Masa üstlerindeki QR standlar', description: 'Her gün silinecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
-    { id: 't24', category: 'garden', title: 'Merdivenler', description: 'Her gün süpürülüp silinecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
-    { id: 't25', category: 'garden', title: 'Köşe taraftaki branda', description: 'İçi su ile doluysa boşaltılacak.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
-    { id: 't26', category: 'garden', title: 'Örümcek ağları kontrolü', description: 'Örümcek ağları günlük kontrol edilip temizlenecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' }
+    // 3. Üst Kat
+    { id: 't23', category: 'ust_kat', sort_order: 1, title: 'Masa üstlerindeki QR standlar', description: 'Her gün silinecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' },
+    { id: 't24', category: 'ust_kat', sort_order: 2, title: 'Merdivenler', description: 'Her gün süpürülüp silinecek.', frequency: 'daily', urgent: false, created_by: 'Zeyn Admin' }
   ];
 
   const DEFAULT_MESSAGES = [
@@ -209,17 +279,24 @@
   }
 
   // ============================================================
-  // DATE, CAFE DAY (02:00 AM BOUNDARY) & PERIOD HELPERS
+  // DATE, NOON (12:00) TASK RESET & 02:00 CHAT DIVIDER HELPERS
   // ============================================================
-  function getPeriodKey(freq, date = new Date()) {
-    // Shift operational day starts at 02:00 AM
-    const shifted = new Date(date.getTime() - 2 * 3600 * 1000);
-    const y = shifted.getFullYear();
-    const m = String(shifted.getMonth() + 1).padStart(2, '0');
-    const d = String(shifted.getDate()).padStart(2, '0');
-    if (freq === 'daily' || freq === 'custom') return `${y}-${m}-${d}`;
+  // Tasks reset every day at 12:00 noon (new operational day starts at 12:00!)
+  function getTaskBusinessDate(date = new Date()) {
+    const shifted = new Date(date.getTime() - 12 * 3600 * 1000);
+    return new Date(shifted.getFullYear(), shifted.getMonth(), shifted.getDate());
+  }
+
+  function getPeriodKey(freq, date = new Date(), useRawCalendarDate = false) {
+    const ref = useRawCalendarDate
+      ? new Date(date.getFullYear(), date.getMonth(), date.getDate())
+      : getTaskBusinessDate(date);
+    const y = ref.getFullYear();
+    const m = String(ref.getMonth() + 1).padStart(2, '0');
+    const d = String(ref.getDate()).padStart(2, '0');
+    if (freq === 'daily' || freq === 'custom' || freq === 'weekly_day') return `${y}-${m}-${d}`;
     if (freq === 'weekly1' || freq === 'weekly12') {
-      const tmp = new Date(Date.UTC(y, shifted.getMonth(), shifted.getDate()));
+      const tmp = new Date(Date.UTC(y, ref.getMonth(), ref.getDate()));
       const dayNum = tmp.getUTCDay() || 7;
       tmp.setUTCDate(tmp.getUTCDate() + 4 - dayNum);
       const yearStart = new Date(Date.UTC(tmp.getUTCFullYear(), 0, 1));
@@ -227,7 +304,7 @@
       return `${tmp.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
     }
     if (freq === 'bimonthly') {
-      const bi = Math.floor(shifted.getMonth() / 2) + 1;
+      const bi = Math.floor(ref.getMonth() / 2) + 1;
       return `${y}-B${bi}`;
     }
     return `${y}-${m}-${d}`;
@@ -327,6 +404,7 @@
     selectedDate: new Date(),
     selectedLoginStaffId: null,
     enteredPin: '',
+    reorderMode: false,
     // Shift UI state
     shiftWeekOffset: 0,      // 0 = current week, 1 = next week, -1 = previous week
     shiftEditStandard: false, // true when Admin is editing the general standard
@@ -432,7 +510,7 @@
   async function fetchCloudData() {
     const [staffRes, tasksRes, compRes, msgRes, setRes] = await Promise.all([
       supabase.from('zeyn_staff').select('*').order('created_at', { ascending: true }),
-      supabase.from('zeyn_tasks').select('*').order('created_at', { ascending: true }),
+      supabase.from('zeyn_tasks').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: true }),
       supabase.from('zeyn_completions').select('*'),
       supabase.from('zeyn_messages').select('*').order('created_at', { ascending: true }).limit(150),
       supabase.from('zeyn_settings').select('*')
@@ -459,7 +537,7 @@
     realtimeChannel = supabase
       .channel('zeyn-coffee-realtime-v2')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'zeyn_tasks' }, async () => {
-        const { data } = await supabase.from('zeyn_tasks').select('*').order('created_at', { ascending: true });
+        const { data } = await supabase.from('zeyn_tasks').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: true });
         if (data) { appState.tasks = data; renderAll(); }
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'zeyn_completions' }, async () => {
@@ -511,6 +589,8 @@
           appState.settings = map;
           renderPinnedBanner();
           renderShiftSchedule();
+          renderFilterPills();
+          renderTasks();
           renderWhatsAppCard();
           if (payload.new?.key === 'pinned_notice' && payload.new?.updated_by !== appState.currentUser?.name) {
             playTone('msg');
@@ -1418,10 +1498,10 @@
   }
 
   // ============================================================
-  // TASK COMPLETION, ADD & ADMIN-ONLY DELETE
+  // TASK COMPLETION, ADD/EDIT, REORDER & ADMIN-ONLY DELETE
   // ============================================================
-  function getCompletion(task, date = new Date()) {
-    const key = getPeriodKey(task.frequency, date);
+  function getCompletion(task, date = new Date(), useRawCalendarDate = false) {
+    const key = getPeriodKey(task.frequency, date, useRawCalendarDate);
     return appState.completions.find(c => c.task_id === task.id && c.period_key === key) || null;
   }
 
@@ -1462,9 +1542,10 @@
       } else {
         persistLocalData();
       }
-      const total = appState.tasks.length;
-      const doneCount = appState.tasks.filter(t => !!getCompletion(t)).length;
-      const catName = CATEGORIES[task.category]?.name || '';
+      const dueToday = appState.tasks.filter(t => isTaskDueOnDate(t, getTaskBusinessDate()));
+      const total = dueToday.length;
+      const doneCount = dueToday.filter(t => !!getCompletion(t)).length;
+      const catName = getCategoryMeta(task.category).name;
       triggerWhatsApp('task_done', `Zeyn Coffee · ${appState.currentUser.name} tamamladı: ${task.title}${catName ? ' (' + catName + ')' : ''} — Bugün: ${doneCount}/${total}`);
     }
     renderHero();
@@ -1472,13 +1553,50 @@
     if (appState.activeView === 'calendar') renderCalendar();
   }
 
-  async function addTask({ title, description, category, frequency, urgent }) {
+  async function saveTask({ id, title, description, category, frequency, schedule_days, urgent }) {
+    const cleanTitle = title.trim();
+    if (!cleanTitle) return;
+    const cleanDesc = description.trim() || 'Ekip tarafından eklendi.';
+    const cleanDays = Array.isArray(schedule_days) && schedule_days.length > 0 ? schedule_days.map(Number) : null;
+
+    if (id) {
+      if (!appState.currentUser?.is_admin) {
+        showToast('Yetki Gerekli', 'Mevcut görevleri yalnızca Kafe Admini düzenleyebilir.', 'danger');
+        return;
+      }
+      const existing = appState.tasks.find(t => t.id === id);
+      if (!existing) return;
+      const patch = {
+        category,
+        title: cleanTitle,
+        description: cleanDesc,
+        frequency,
+        schedule_days: cleanDays,
+        urgent: !!urgent
+      };
+      Object.assign(existing, patch);
+      if (appState.mode === 'cloud') {
+        const { error } = await supabase.from('zeyn_tasks').update(patch).eq('id', id);
+        if (error) { showToast('Güncellenemedi', error.message, 'danger'); return; }
+      } else {
+        persistLocalData();
+      }
+      showToast('Görev Güncellendi', cleanTitle, 'success');
+      renderAll();
+      return;
+    }
+
+    const catTasks = appState.tasks.filter(t => normalizeCategoryId(t.category) === normalizeCategoryId(category));
+    const maxOrder = catTasks.reduce((mx, t) => Math.max(mx, Number(t.sort_order) || 0), 0);
+
     const taskObj = {
       id: (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : 't-' + Date.now(),
       category,
-      title: title.trim(),
-      description: description.trim() || 'Ekip tarafından eklendi.',
+      sort_order: maxOrder + 1,
+      title: cleanTitle,
+      description: cleanDesc,
       frequency,
+      schedule_days: cleanDays,
       urgent: !!urgent,
       created_by: appState.currentUser.name,
       created_at: new Date().toISOString()
@@ -1487,16 +1605,18 @@
     if (appState.mode === 'cloud') {
       const { data, error } = await supabase.from('zeyn_tasks').insert({
         category: taskObj.category,
+        sort_order: taskObj.sort_order,
         title: taskObj.title,
         description: taskObj.description,
         frequency: taskObj.frequency,
+        schedule_days: taskObj.schedule_days,
         urgent: taskObj.urgent,
         created_by: taskObj.created_by
       }).select().single();
       if (error) { showToast('Görev eklenemedi', error.message, 'danger'); return; }
-      if (data && !appState.tasks.some(t => t.id === data.id)) appState.tasks.unshift(data);
+      if (data && !appState.tasks.some(t => t.id === data.id)) appState.tasks.push(data);
     } else {
-      appState.tasks.unshift(taskObj);
+      appState.tasks.push(taskObj);
       persistLocalData();
     }
 
@@ -1506,6 +1626,35 @@
     triggerWhatsApp('task_added', `Zeyn Coffee · ${appState.currentUser.name} yeni görev ekledi: ${taskObj.title}`);
     showToast('Görev Eklendi', taskObj.title, 'success');
     renderAll();
+  }
+
+  async function moveTaskOrder(taskId, direction) {
+    if (!appState.currentUser?.is_admin) return;
+    const task = appState.tasks.find(t => t.id === taskId);
+    if (!task) return;
+    const catId = normalizeCategoryId(task.category);
+    const group = appState.tasks
+      .filter(t => normalizeCategoryId(t.category) === catId)
+      .sort((a, b) => (Number(a.sort_order) || 999) - (Number(b.sort_order) || 999));
+
+    const idx = group.findIndex(t => t.id === taskId);
+    const targetIdx = idx + direction;
+    if (idx === -1 || targetIdx < 0 || targetIdx >= group.length) return;
+
+    const [moved] = group.splice(idx, 1);
+    group.splice(targetIdx, 0, moved);
+
+    const updates = group.map((t, i) => {
+      t.sort_order = i + 1;
+      return { id: t.id, sort_order: i + 1 };
+    });
+
+    renderTasks();
+    if (appState.mode === 'cloud' && supabase) {
+      await Promise.all(updates.map(u => supabase.from('zeyn_tasks').update({ sort_order: u.sort_order }).eq('id', u.id)));
+    } else {
+      persistLocalData();
+    }
   }
 
   // Strictly Admin-Only Task Deletion
@@ -1533,9 +1682,11 @@
       if (appState.mode === 'cloud') {
         const { data } = await supabase.from('zeyn_tasks').insert({
           category: removed.category,
+          sort_order: removed.sort_order || 0,
           title: removed.title,
           description: removed.description,
           frequency: removed.frequency,
+          schedule_days: removed.schedule_days || null,
           urgent: removed.urgent,
           created_by: removed.created_by
         }).select().single();
@@ -1730,8 +1881,10 @@
   // ============================================================
   function renderHero() {
     if (!appState.currentUser) return;
-    const total = appState.tasks.length;
-    const doneCount = appState.tasks.filter(t => !!getCompletion(t)).length;
+    const bizToday = getTaskBusinessDate();
+    const dueToday = appState.tasks.filter(t => isTaskDueOnDate(t, bizToday));
+    const total = dueToday.length;
+    const doneCount = dueToday.filter(t => !!getCompletion(t)).length;
     const left = Math.max(0, total - doneCount);
     const pct = total ? Math.round((doneCount / total) * 100) : 0;
 
@@ -1742,9 +1895,10 @@
     const hr = new Date().getHours();
     const greet = hr < 12 ? 'Günaydın' : hr < 18 ? 'İyi vardiyalar' : 'İyi akşamlar';
     document.getElementById('hero-greeting').textContent = `${greet}, ${appState.currentUser.name}`;
-    document.getElementById('hero-sub').textContent = new Date().toLocaleDateString('tr-TR', {
-      weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+    const dayStr = bizToday.toLocaleDateString('tr-TR', {
+      weekday: 'long', day: 'numeric', month: 'long'
     });
+    document.getElementById('hero-sub').textContent = `${dayStr} · Günlük yenileme 12:00`;
 
     document.getElementById('header-user-line').textContent =
       `${appState.currentUser.name} · ${appState.currentUser.is_admin ? 'Kafe Admini' : appState.currentUser.role_title}`;
@@ -1759,16 +1913,62 @@
     bmEl.style.color = bmDone ? 'var(--sage)' : 'var(--danger)';
   }
 
+  function renderFilterPills() {
+    const strip = document.getElementById('filter-pills');
+    if (!strip) return;
+    const isAdmin = !!appState.currentUser?.is_admin;
+    const reorderBtn = document.getElementById('btn-toggle-reorder');
+    const catBtn = document.getElementById('btn-open-categories');
+    if (reorderBtn) {
+      reorderBtn.classList.toggle('hidden', !isAdmin);
+      reorderBtn.style.borderColor = appState.reorderMode ? 'var(--brand)' : '';
+      reorderBtn.style.color = appState.reorderMode ? 'var(--brand)' : '';
+      const lbl = document.getElementById('reorder-btn-label');
+      if (lbl) lbl.textContent = appState.reorderMode ? 'Tamam' : 'Sırala';
+    }
+    if (catBtn) catBtn.classList.toggle('hidden', !isAdmin);
+
+    const cats = getCategories();
+    const pills = [
+      { key: 'all', label: 'Bugün' },
+      { key: 'pending', label: 'Bekleyenler' },
+      ...cats.map((c, idx) => ({ key: `cat:${c.id}`, label: `${idx + 1}. ${c.name}` })),
+      { key: 'all_templates', label: 'Tüm Şablonlar' }
+    ];
+
+    if (!pills.some(p => p.key === appState.filter)) {
+      appState.filter = 'all';
+    }
+
+    strip.innerHTML = pills.map(p => `
+      <button type="button" class="filter-pill ${appState.filter === p.key ? 'active' : ''}" data-filter="${escapeHtml(p.key)}">${escapeHtml(p.label)}</button>
+    `).join('');
+
+    strip.querySelectorAll('.filter-pill').forEach(pill => {
+      pill.onclick = () => {
+        appState.filter = pill.dataset.filter;
+        strip.querySelectorAll('.filter-pill').forEach(p => p.classList.toggle('active', p === pill));
+        renderTasks();
+      };
+    });
+  }
+
   function renderTasks() {
     const container = document.getElementById('task-list-container');
     const q = appState.search.trim().toLowerCase();
     const isAdmin = !!appState.currentUser?.is_admin;
+    const bizToday = getTaskBusinessDate();
+    const showAllTemplates = appState.filter === 'all_templates' || (isAdmin && appState.reorderMode);
 
     const filtered = appState.tasks.filter(t => {
+      const isDue = isTaskDueOnDate(t, bizToday);
+      if (!showAllTemplates && !isDue) return false;
       const isDone = !!getCompletion(t);
       if (appState.filter === 'pending' && isDone) return false;
-      if (['coffee', 'kitchen', 'garden'].includes(appState.filter) && t.category !== appState.filter) return false;
-      if (appState.filter === 'periodic' && !['weekly12', 'weekly1', 'bimonthly'].includes(t.frequency)) return false;
+      if (appState.filter.startsWith('cat:')) {
+        const targetCat = appState.filter.slice(4);
+        if (normalizeCategoryId(t.category) !== targetCat) return false;
+      }
       if (q && !t.title.toLowerCase().includes(q) && !t.description.toLowerCase().includes(q)) return false;
       return true;
     });
@@ -1778,22 +1978,29 @@
         <div class="panel-card" style="text-align:center; padding:34px 20px;">
           <div style="color:var(--brand); margin-bottom:8px;">${ICONS.coffee}</div>
           <p style="font-weight:800; font-size:0.92rem;">Bu görünümde görev bulunamadı</p>
-          <p style="font-size:0.79rem; color:var(--text-muted); margin-top:4px;">Filtreyi değiştirin veya yeni bir görev ekleyin.</p>
+          <p style="font-size:0.79rem; color:var(--text-muted); margin-top:4px;">Haftalık görevler yalnızca günü geldiğinde görünür; tüm görevleri görmek için "Tüm Şablonlar" filtresini seçin.</p>
         </div>
       `;
       return;
     }
 
-    const catKeys = ['coffee', 'kitchen', 'garden'];
+    const cats = getCategories();
     let html = '';
 
-    for (const ck of catKeys) {
+    cats.forEach((catObj, catIdx) => {
       const items = filtered
-        .filter(t => t.category === ck)
-        .sort((a, b) => Number(!!getCompletion(a)) - Number(!!getCompletion(b)));
+        .filter(t => normalizeCategoryId(t.category) === catObj.id)
+        .sort((a, b) => {
+          if (isAdmin && appState.reorderMode) {
+            return (Number(a.sort_order) || 999) - (Number(b.sort_order) || 999);
+          }
+          const doneDiff = Number(!!getCompletion(a)) - Number(!!getCompletion(b));
+          if (doneDiff !== 0) return doneDiff;
+          return (Number(a.sort_order) || 999) - (Number(b.sort_order) || 999);
+        });
 
-      if (!items.length) continue;
-      const cat = CATEGORIES[ck];
+      if (!items.length) return;
+      const cat = getCategoryMeta(catObj.id);
       const doneCnt = items.filter(t => !!getCompletion(t)).length;
       const pct = Math.round((doneCnt / items.length) * 100);
 
@@ -1802,7 +2009,7 @@
           <div class="cat-header">
             <div class="cat-title-wrap">
               <span class="cat-icon-badge">${cat.icon}</span>
-              <h3 class="cat-title">${cat.name}</h3>
+              <h3 class="cat-title">${catIdx + 1}. ${escapeHtml(cat.name)}</h3>
             </div>
             <div class="cat-progress">
               <span class="tabular" style="font-size:0.75rem; font-weight:700; color:var(--text-muted);">${doneCnt}/${items.length}</span>
@@ -1810,10 +2017,11 @@
             </div>
           </div>
           <div>
-            ${items.map(t => {
+            ${items.map((t, itemIdx) => {
               const comp = getCompletion(t);
               const done = !!comp;
-              const fm = FREQ_META[t.frequency] || FREQ_META.custom;
+              const fm = formatTaskFreqBadge(t);
+              const isDue = isTaskDueOnDate(t, bizToday);
               return `
                 <div class="task-row ${done ? 'done' : ''}" data-task-id="${t.id}">
                   <button type="button" class="check-btn ${done ? 'checked' : ''}" data-toggle="${t.id}" aria-label="${escapeHtml(t.title)} tamamla">
@@ -1822,14 +2030,21 @@
                   <div class="task-body" data-toggle-body="${t.id}">
                     <div class="task-top">
                       <span class="task-title">${escapeHtml(t.title)}</span>
-                      <span class="freq-badge ${fm.cls}">${fm.label}</span>
+                      <span class="freq-badge ${fm.cls}">${escapeHtml(fm.label)}</span>
+                      ${!isDue && showAllTemplates ? '<span class="freq-badge">Bugün Planlı Değil</span>' : ''}
                       ${t.urgent ? '<span class="urgent-badge">Acil</span>' : ''}
                     </div>
                     <p class="task-desc">${escapeHtml(t.description)}</p>
                     ${done ? `<div class="task-meta">${ICONS.check}<span>${escapeHtml(comp.completed_by)} &middot; ${fmtTime(comp.completed_at)}</span></div>` : ''}
                   </div>
                   <div class="task-actions">
-                    <button type="button" class="task-mini-btn" data-mention="${t.id}" title="Sohbette paylaş">${ICONS.chat}</button>
+                    ${isAdmin && appState.reorderMode ? `
+                      <button type="button" class="task-mini-btn" data-move-up="${t.id}" title="Yukarı taşı" ${itemIdx === 0 ? 'disabled style="opacity:0.3;"' : ''}>${ICONS.chevUp}</button>
+                      <button type="button" class="task-mini-btn" data-move-down="${t.id}" title="Aşağı taşı" ${itemIdx === items.length - 1 ? 'disabled style="opacity:0.3;"' : ''}>${ICONS.chevDown}</button>
+                    ` : `
+                      <button type="button" class="task-mini-btn" data-mention="${t.id}" title="Sohbette paylaş">${ICONS.chat}</button>
+                    `}
+                    ${isAdmin ? `<button type="button" class="task-mini-btn" data-edit-task="${t.id}" title="Görevi düzenle / kategori değiştir">${ICONS.edit}</button>` : ''}
                     ${isAdmin ? `<button type="button" class="task-mini-btn del" data-delete="${t.id}" title="Görevi sil (Admin)">${ICONS.trash}</button>` : ''}
                   </div>
                 </div>
@@ -1838,7 +2053,7 @@
           </div>
         </div>
       `;
-    }
+    });
 
     container.innerHTML = html;
 
@@ -1853,6 +2068,15 @@
     });
     container.querySelectorAll('[data-delete]').forEach(btn => {
       btn.onclick = () => deleteTask(btn.dataset.delete);
+    });
+    container.querySelectorAll('[data-edit-task]').forEach(btn => {
+      btn.onclick = () => openTaskModal(btn.dataset.editTask);
+    });
+    container.querySelectorAll('[data-move-up]').forEach(btn => {
+      btn.onclick = () => moveTaskOrder(btn.dataset.moveUp, -1);
+    });
+    container.querySelectorAll('[data-move-down]').forEach(btn => {
+      btn.onclick = () => moveTaskOrder(btn.dataset.moveDown, 1);
     });
     container.querySelectorAll('[data-mention]').forEach(btn => {
       btn.onclick = () => {
@@ -1924,19 +2148,7 @@
   }
 
   function getRoutineTasksForDate(date) {
-    const dow = date.getDay();
-    const dom = date.getDate();
-    const month = date.getMonth();
-    const todayStr = new Date().toDateString();
-
-    return appState.tasks.filter(t => {
-      if (t.frequency === 'daily') return true;
-      if (t.frequency === 'weekly12') return dow === 1 || dow === 4;
-      if (t.frequency === 'weekly1') return dow === 0;
-      if (t.frequency === 'bimonthly') return dom === 15 && month % 2 === 1;
-      if (t.frequency === 'custom') return date.toDateString() === todayStr;
-      return false;
-    });
+    return appState.tasks.filter(t => isTaskDueOnDate(t, date));
   }
 
   function renderCalendar() {
@@ -1946,7 +2158,7 @@
     const first = new Date(appState.calYear, appState.calMonth, 1);
     const last = new Date(appState.calYear, appState.calMonth + 1, 0);
     const offset = (first.getDay() + 6) % 7;
-    const todayStr = new Date().toDateString();
+    const todayStr = getTaskBusinessDate().toDateString();
     const selStr = appState.selectedDate.toDateString();
 
     let html = '';
@@ -1955,8 +2167,8 @@
     for (let d = 1; d <= last.getDate(); d++) {
       const dt = new Date(appState.calYear, appState.calMonth, d);
       const list = getRoutineTasksForDate(dt);
-      const hasW12 = list.some(t => t.frequency === 'weekly12');
-      const hasW1 = list.some(t => t.frequency === 'weekly1');
+      const hasW12 = list.some(t => t.frequency === 'weekly12' || (getTaskScheduleDays(t).length > 1));
+      const hasW1 = list.some(t => t.frequency === 'weekly1' || t.frequency === 'weekly_day' || (getTaskScheduleDays(t).length === 1));
       const hasBi = list.some(t => t.frequency === 'bimonthly');
       const isToday = dt.toDateString() === todayStr;
       const isSel = dt.toDateString() === selStr;
@@ -1986,7 +2198,7 @@
     });
 
     const tasks = getRoutineTasksForDate(appState.selectedDate);
-    const priority = { bimonthly: 0, weekly1: 1, weekly12: 2, custom: 3, daily: 4 };
+    const priority = { bimonthly: 0, weekly1: 1, weekly_day: 1, weekly12: 2, custom: 3, daily: 4 };
     tasks.sort((a, b) => (priority[a.frequency] ?? 9) - (priority[b.frequency] ?? 9));
 
     document.getElementById('cal-agenda-title').textContent = appState.selectedDate.toLocaleDateString('tr-TR', {
@@ -1995,19 +2207,20 @@
     document.getElementById('cal-agenda-sub').textContent = `${tasks.length} planlı rutin görev`;
 
     document.getElementById('cal-agenda-list').innerHTML = tasks.map(t => {
-      const fm = FREQ_META[t.frequency] || FREQ_META.custom;
-      const comp = getCompletion(t, appState.selectedDate);
+      const fm = formatTaskFreqBadge(t);
+      const comp = getCompletion(t, appState.selectedDate, true);
+      const cat = getCategoryMeta(t.category);
       return `
         <div style="padding:10px 12px; border-radius:12px; background:var(--bg); border:1px solid var(--border); display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
           <div style="min-width:0;">
             <div style="font-size:0.83rem; font-weight:700; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-              <span style="color:var(--brand); display:inline-flex;">${CATEGORIES[t.category]?.icon || ''}</span>
+              <span style="color:var(--brand); display:inline-flex;">${cat.icon}</span>
               <span>${escapeHtml(t.title)}</span>
               ${comp ? `<span style="color:var(--sage); display:inline-flex;">${ICONS.check}</span>` : ''}
             </div>
             <div style="font-size:0.74rem; color:var(--text-muted); margin-top:2px;">${escapeHtml(t.description)}</div>
           </div>
-          <span class="freq-badge ${fm.cls}" style="flex-shrink:0;">${fm.label}</span>
+          <span class="freq-badge ${fm.cls}" style="flex-shrink:0;">${escapeHtml(fm.label)}</span>
         </div>
       `;
     }).join('');
@@ -2054,13 +2267,14 @@
     if (raw && typeof raw === 'object') {
       return {
         enabled: !!raw.enabled,
+        autoReport15: raw.autoReport15 !== false,
         onTaskDone: raw.onTaskDone !== false,
         onTaskAdded: !!raw.onTaskAdded,
         onPinned: !!raw.onPinned,
         recipients: Array.isArray(raw.recipients) ? raw.recipients : []
       };
     }
-    return { enabled: false, onTaskDone: true, onTaskAdded: false, onPinned: false, recipients: [] };
+    return { enabled: false, autoReport15: true, onTaskDone: true, onTaskAdded: false, onPinned: false, recipients: [] };
   }
 
   async function triggerWhatsApp(eventType, text) {
@@ -2095,6 +2309,8 @@
     }
 
     document.getElementById('wa-enabled-in').checked = cfg.enabled;
+    const auto15El = document.getElementById('wa-auto15-in');
+    if (auto15El) auto15El.checked = cfg.autoReport15;
     document.getElementById('wa-on-done-in').checked = cfg.onTaskDone;
     document.getElementById('wa-on-added-in').checked = cfg.onTaskAdded;
     document.getElementById('wa-on-pinned-in').checked = cfg.onPinned;
@@ -2216,8 +2432,9 @@
     const bento = document.getElementById('dashboard-bento');
     if (bento) bento.classList.toggle('hidden', view !== 'tasks');
 
-    ['tasks', 'calendar', 'chat', 'team'].forEach(v => {
+    ['tasks', 'calendar', 'map', 'chat', 'team'].forEach(v => {
       const el = document.getElementById('view-' + v);
+      if (!el) return;
       el.classList.toggle('hidden', v !== view);
       if (v === view) spring(el, { opacity: [0, 1], y: [8, 0] }, { duration: 0.24, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
     });
@@ -2239,10 +2456,168 @@
     renderPinnedBanner();
     renderHero();
     renderShiftSchedule();
+    renderFilterPills();
     renderTasks();
     renderChat();
     renderTeam();
     if (appState.activeView === 'calendar') renderCalendar();
+  }
+
+  // ============================================================
+  // TASK MODAL (WEEKDAYS + EDIT) & ADMIN CATEGORY MANAGER
+  // ============================================================
+  let modalSelectedDays = [1, 4];
+
+  function populateTaskCategorySelect(selectedCatId = null) {
+    const sel = document.getElementById('task-cat-in');
+    if (!sel) return;
+    const cats = getCategories();
+    sel.innerHTML = cats.map((c, idx) => `
+      <option value="${escapeHtml(c.id)}">${idx + 1}. ${escapeHtml(c.name)}</option>
+    `).join('');
+    if (selectedCatId && cats.some(c => c.id === selectedCatId)) {
+      sel.value = selectedCatId;
+    }
+  }
+
+  function renderWeekdayChips() {
+    const wrap = document.getElementById('task-weekdays-picks');
+    if (!wrap) return;
+    const order = [1, 2, 3, 4, 5, 6, 0]; // Pzt..Paz
+    wrap.innerHTML = order.map(d => {
+      const active = modalSelectedDays.includes(d);
+      return `<button type="button" class="weekday-chip ${active ? 'active' : ''}" data-wd="${d}">${WEEKDAY_SHORT_JS[d]}</button>`;
+    }).join('');
+    wrap.querySelectorAll('[data-wd]').forEach(btn => {
+      btn.onclick = () => {
+        const d = Number(btn.dataset.wd);
+        if (modalSelectedDays.includes(d)) {
+          if (modalSelectedDays.length > 1) {
+            modalSelectedDays = modalSelectedDays.filter(x => x !== d);
+          }
+        } else {
+          modalSelectedDays.push(d);
+        }
+        renderWeekdayChips();
+      };
+    });
+  }
+
+  function openTaskModal(editTaskId = null) {
+    const existing = editTaskId ? appState.tasks.find(t => t.id === editTaskId) : null;
+    if (existing && !appState.currentUser?.is_admin) {
+      showToast('Yetki Gerekli', 'Mevcut görevleri yalnızca Kafe Admini düzenleyebilir.', 'danger');
+      return;
+    }
+    const cats = getCategories();
+    populateTaskCategorySelect(existing ? normalizeCategoryId(existing.category) : cats[0]?.id);
+
+    document.getElementById('modal-task-title').textContent = existing ? 'Görevi Düzenle' : 'Yeni Görev Ekle';
+    document.getElementById('btn-submit-task').textContent = existing ? 'Değişiklikleri Kaydet' : 'Görevi Kaydet';
+    document.getElementById('task-edit-id').value = existing ? existing.id : '';
+    document.getElementById('task-title-in').value = existing ? existing.title : '';
+    document.getElementById('task-desc-in').value = existing ? existing.description : '';
+    document.getElementById('task-urgent-in').checked = !!(existing && existing.urgent);
+
+    const freqSel = document.getElementById('task-freq-in');
+    const wdWrap = document.getElementById('task-weekdays-wrap');
+    if (existing) {
+      const days = getTaskScheduleDays(existing);
+      if ((existing.frequency === 'weekly_day' || existing.frequency === 'weekly1') && days.length === 1) {
+        freqSel.value = `dow_${days[0]}`;
+        modalSelectedDays = [...days];
+        wdWrap.classList.add('hidden');
+      } else if (existing.frequency === 'weekly12' || days.length > 1) {
+        freqSel.value = 'weekly12';
+        modalSelectedDays = days.length ? [...days] : [1, 4];
+        wdWrap.classList.remove('hidden');
+      } else {
+        freqSel.value = existing.frequency || 'daily';
+        modalSelectedDays = [1, 4];
+        wdWrap.classList.add('hidden');
+      }
+    } else {
+      freqSel.value = 'daily';
+      modalSelectedDays = [1, 4];
+      wdWrap.classList.add('hidden');
+    }
+    renderWeekdayChips();
+    openModal('modal-task');
+    document.getElementById('task-title-in').focus();
+  }
+
+  async function saveCategories(nextCats) {
+    await saveSetting('task_categories', nextCats);
+    renderFilterPills();
+    renderTasks();
+    renderCategoryManager();
+  }
+
+  function renderCategoryManager() {
+    const listEl = document.getElementById('cat-manager-list');
+    if (!listEl) return;
+    const cats = getCategories();
+    listEl.innerHTML = cats.map((c, idx) => `
+      <div class="cat-manage-row" data-cat-idx="${idx}">
+        <span class="cat-icon-badge" style="width:28px; height:28px; flex-shrink:0;">${ICONS[c.icon] || ICONS.coffee}</span>
+        <input type="text" class="form-control" style="padding:6px 9px; font-size:0.84rem; flex:1;" value="${escapeHtml(c.name)}" data-cat-rename="${idx}" />
+        <button type="button" class="task-mini-btn" data-cat-up="${idx}" title="Yukarı" ${idx === 0 ? 'disabled style="opacity:0.3;"' : ''}>${ICONS.chevUp}</button>
+        <button type="button" class="task-mini-btn" data-cat-down="${idx}" title="Aşağı" ${idx === cats.length - 1 ? 'disabled style="opacity:0.3;"' : ''}>${ICONS.chevDown}</button>
+        ${cats.length > 1 ? `<button type="button" class="task-mini-btn del" data-cat-del="${idx}" title="Kategoriyi sil">${ICONS.trash}</button>` : ''}
+      </div>
+    `).join('');
+
+    listEl.querySelectorAll('[data-cat-rename]').forEach(inp => {
+      inp.onchange = async () => {
+        const idx = Number(inp.dataset.catRename);
+        const val = inp.value.trim();
+        if (!val) return;
+        const next = cloneData(getCategories());
+        next[idx].name = val;
+        await saveCategories(next);
+        showToast('Kategori Güncellendi', val, 'success');
+      };
+    });
+
+    listEl.querySelectorAll('[data-cat-up]').forEach(btn => {
+      btn.onclick = async () => {
+        const idx = Number(btn.dataset.catUp);
+        if (idx <= 0) return;
+        const next = cloneData(getCategories());
+        [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
+        await saveCategories(next);
+      };
+    });
+
+    listEl.querySelectorAll('[data-cat-down]').forEach(btn => {
+      btn.onclick = async () => {
+        const idx = Number(btn.dataset.catDown);
+        const next = cloneData(getCategories());
+        if (idx >= next.length - 1) return;
+        [next[idx], next[idx + 1]] = [next[idx + 1], next[idx]];
+        await saveCategories(next);
+      };
+    });
+
+    listEl.querySelectorAll('[data-cat-del]').forEach(btn => {
+      btn.onclick = async () => {
+        const idx = Number(btn.dataset.catDel);
+        const next = cloneData(getCategories());
+        if (next.length <= 1) return;
+        const [removed] = next.splice(idx, 1);
+        const fallbackId = next[0].id;
+        // Reassign tasks from removed category to first remaining category
+        const affected = appState.tasks.filter(t => normalizeCategoryId(t.category) === removed.id);
+        affected.forEach(t => { t.category = fallbackId; });
+        if (appState.mode === 'cloud' && supabase && affected.length) {
+          await supabase.from('zeyn_tasks').update({ category: fallbackId }).eq('category', removed.id);
+        } else if (affected.length) {
+          persistLocalData();
+        }
+        await saveCategories(next);
+        showToast('Kategori Silindi', `"${removed.name}" kaldırıldı.`, 'danger');
+      };
+    });
   }
 
   // ============================================================
@@ -2304,15 +2679,60 @@
       appState.search = e.target.value;
       renderTasks();
     };
-    document.querySelectorAll('#filter-pills .filter-pill').forEach(pill => {
-      pill.onclick = () => {
-        appState.filter = pill.dataset.filter;
-        document.querySelectorAll('#filter-pills .filter-pill').forEach(p => p.classList.toggle('active', p === pill));
-        renderTasks();
-      };
-    });
 
-    document.getElementById('btn-add-task').onclick = () => { openModal('modal-task'); document.getElementById('task-title-in').focus(); };
+    const reorderBtn = document.getElementById('btn-toggle-reorder');
+    if (reorderBtn) {
+      reorderBtn.onclick = () => {
+        if (!appState.currentUser?.is_admin) return;
+        appState.reorderMode = !appState.reorderMode;
+        renderFilterPills();
+        renderTasks();
+        if (appState.reorderMode) {
+          showToast('Sıralama Modu Açık', 'Görevleri yukarı/aşağı taşıyabilir veya kalem simgesiyle kategorisini değiştirebilirsiniz.');
+        }
+      };
+    }
+
+    const catMgrBtn = document.getElementById('btn-open-categories');
+    if (catMgrBtn) {
+      catMgrBtn.onclick = () => {
+        if (!appState.currentUser?.is_admin) return;
+        renderCategoryManager();
+        openModal('modal-categories');
+      };
+    }
+
+    const addCatForm = document.getElementById('form-add-category');
+    if (addCatForm) {
+      addCatForm.onsubmit = async (e) => {
+        e.preventDefault();
+        if (!appState.currentUser?.is_admin) return;
+        const nameIn = document.getElementById('new-cat-name');
+        const iconIn = document.getElementById('new-cat-icon');
+        const name = nameIn.value.trim();
+        if (!name) return;
+        const slug = name.toLowerCase()
+          .replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ş/g, 's')
+          .replace(/ı/g, 'i').replace(/ö/g, 'o').replace(/ç/g, 'c')
+          .replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || ('cat_' + Date.now());
+        const next = cloneData(getCategories());
+        const uniqueId = next.some(c => c.id === slug) ? `${slug}_${Date.now().toString().slice(-3)}` : slug;
+        next.push({ id: uniqueId, name, icon: iconIn.value || 'coffee' });
+        nameIn.value = '';
+        await saveCategories(next);
+        showToast('Kategori Eklendi', name, 'success');
+      };
+    }
+
+    const freqSel = document.getElementById('task-freq-in');
+    if (freqSel) {
+      freqSel.onchange = () => {
+        const wdWrap = document.getElementById('task-weekdays-wrap');
+        if (wdWrap) wdWrap.classList.toggle('hidden', freqSel.value !== 'weekly12');
+      };
+    }
+
+    document.getElementById('btn-add-task').onclick = () => openTaskModal(null);
     document.getElementById('btn-open-add-user').onclick = () => { openModal('modal-user'); document.getElementById('user-name-in').focus(); };
 
     document.querySelectorAll('[data-close-modal]').forEach(btn => {
@@ -2324,11 +2744,23 @@
 
     document.getElementById('form-add-task').onsubmit = async (e) => {
       e.preventDefault();
-      await addTask({
+      const rawFreq = document.getElementById('task-freq-in').value;
+      let frequency = rawFreq;
+      let schedule_days = null;
+      if (rawFreq.startsWith('dow_')) {
+        frequency = 'weekly_day';
+        schedule_days = [Number(rawFreq.slice(4))];
+      } else if (rawFreq === 'weekly12') {
+        frequency = 'weekly12';
+        schedule_days = modalSelectedDays.length ? [...modalSelectedDays] : [1, 4];
+      }
+      await saveTask({
+        id: document.getElementById('task-edit-id').value || null,
         title: document.getElementById('task-title-in').value,
         description: document.getElementById('task-desc-in').value,
         category: document.getElementById('task-cat-in').value,
-        frequency: document.getElementById('task-freq-in').value,
+        frequency,
+        schedule_days,
         urgent: document.getElementById('task-urgent-in').checked
       });
       e.target.reset();
@@ -2435,12 +2867,14 @@
       renderCalendar();
     };
 
-    ['wa-enabled-in', 'wa-on-done-in', 'wa-on-added-in', 'wa-on-pinned-in'].forEach(id => {
+    ['wa-enabled-in', 'wa-auto15-in', 'wa-on-done-in', 'wa-on-added-in', 'wa-on-pinned-in'].forEach(id => {
       const el = document.getElementById(id);
       if (el) {
         el.onchange = async () => {
           const next = cloneData(getWhatsAppConfig());
           next.enabled = document.getElementById('wa-enabled-in').checked;
+          const a15 = document.getElementById('wa-auto15-in');
+          next.autoReport15 = a15 ? a15.checked : true;
           next.onTaskDone = document.getElementById('wa-on-done-in').checked;
           next.onTaskAdded = document.getElementById('wa-on-added-in').checked;
           next.onPinned = document.getElementById('wa-on-pinned-in').checked;
@@ -2475,12 +2909,14 @@
         showToast('Numara Yok', 'Önce en az bir WhatsApp numarası ve CallMeBot API Key ekleyin.', 'danger');
         return;
       }
-      const total = appState.tasks.length;
-      const doneList = appState.tasks.filter(t => !!getCompletion(t));
-      const pendingList = appState.tasks.filter(t => !getCompletion(t));
-      const dateStr = new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' });
+      const bizToday = getTaskBusinessDate();
+      const dueToday = appState.tasks.filter(t => isTaskDueOnDate(t, bizToday));
+      const total = dueToday.length;
+      const doneList = dueToday.filter(t => !!getCompletion(t));
+      const pendingList = dueToday.filter(t => !getCompletion(t));
+      const dateStr = bizToday.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' });
       const pendingPreview = pendingList.slice(0, 6).map(t => `- ${t.title}`).join('\n');
-      const text = `Zeyn Coffee · ${dateStr} Özeti\nTamamlanan: ${doneList.length}/${total}\nKalan: ${pendingList.length}${pendingPreview ? '\nKalanlardan bazıları:\n' + pendingPreview : '\nTüm görevler tamamlandı!'}`;
+      const text = `Zeyn Coffee · ${dateStr} Özeti\nTamamlanan: ${doneList.length}/${total}\nKalan: ${pendingList.length}${pendingPreview ? '\nKalanlardan bazıları:\n' + pendingPreview : '\nBugünün tüm görevleri tamamlandı!'}`;
       showToast('Özet Gönderiliyor', 'WhatsApp numaralarına günün özeti iletiliyor...');
       const { data, error } = await supabase.functions.invoke('send-whatsapp', {
         body: { text, eventType: 'summary' }
@@ -2586,6 +3022,19 @@
       subscribeBackgroundPush(true);
     }
     updatePushStatePill();
+
+    // Auto-reset view cleanly when clock crosses 12:00 noon
+    let lastBizDayKey = toISODate(getTaskBusinessDate());
+    setInterval(() => {
+      const currentKey = toISODate(getTaskBusinessDate());
+      if (currentKey !== lastBizDayKey) {
+        lastBizDayKey = currentKey;
+        if (appState.currentUser) {
+          renderAll();
+          showToast('Yeni Görev Günü (12:00)', 'Günlük görevler yeni gün için sıfırlandı.', 'success');
+        }
+      }
+    }, 60000);
   }
 
   if (document.readyState === 'loading') {

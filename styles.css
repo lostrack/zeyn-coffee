@@ -1742,22 +1742,81 @@ svg.ic-lg { width: 19px; height: 19px; }
   background: var(--bg-elevated);
   border-top: 1px solid var(--border);
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  padding: 7px 8px calc(7px + env(safe-area-inset-bottom));
+  grid-template-columns: repeat(5, 1fr);
+  padding: 7px 6px calc(7px + env(safe-area-inset-bottom));
 }
 
 .dock-btn {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  padding: 6px 4px;
+  gap: 3px;
+  padding: 6px 2px;
   border-radius: 11px;
-  font-size: 0.7rem;
+  font-size: 0.66rem;
   font-weight: 700;
   color: var(--text-muted);
   position: relative;
   transition: color 0.16s ease, background-color 0.16s ease, transform 0.12s ease;
+}
+
+/* Weekday Pills (Mon..Sun selector) */
+.weekday-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.weekday-chip {
+  padding: 5px 10px;
+  border-radius: 99px;
+  border: 1.5px solid var(--border);
+  background: var(--bg);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  transition: all 0.14s ease;
+}
+.weekday-chip.active {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: var(--brand-text);
+}
+
+/* 2-Floor Vector Cafe Map */
+.map-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+@media (min-width: 960px) {
+  .map-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.floor-svg-wrap {
+  width: 100%;
+  border-radius: 14px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  padding: 10px;
+  overflow: hidden;
+}
+
+.floor-svg-wrap svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.cat-manage-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 10px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
 }
 
 .dock-btn:active { transform: scale(0.94); }
