@@ -591,7 +591,7 @@
           renderShiftSchedule();
           renderFilterPills();
           renderTasks();
-          renderWhatsAppCard();
+          renderTelegramCard();
           if (payload.new?.key === 'pinned_notice' && payload.new?.updated_by !== appState.currentUser?.name) {
             playTone('msg');
             const list = getPinnedItems();
@@ -1120,7 +1120,7 @@
     renderPinnedBanner();
     showToast('Duyuru Sabitlendi', 'Tüm çalışanların panelinde görünüyor.', 'success');
     triggerBackgroundPush('Zeyn Coffee · Sabit Duyuru', clean);
-    triggerWhatsApp('pinned', `Zeyn Coffee · Sabit Duyuru (${appState.currentUser.name}): ${clean}`);
+    triggerTelegram('pinned', `<b>Zeyn Coffee · Sabit Duyuru</b> (${escapeHtml(appState.currentUser.name)})\n${escapeHtml(clean)}`, true);
   }
 
   async function deletePinnedNotice(id) {
@@ -1546,7 +1546,7 @@
       const total = dueToday.length;
       const doneCount = dueToday.filter(t => !!getCompletion(t)).length;
       const catName = getCategoryMeta(task.category).name;
-      triggerWhatsApp('task_done', `Zeyn Coffee · ${appState.currentUser.name} tamamladı: ${task.title}${catName ? ' (' + catName + ')' : ''} — Bugün: ${doneCount}/${total}`);
+      triggerTelegram('task_done', `<b>${escapeHtml(appState.currentUser.name)}</b> tamamladı: ${escapeHtml(task.title)}${catName ? ' <i>(' + escapeHtml(catName) + ')</i>' : ''}\nBugün: <b>${doneCount}/${total}</b>`, true);
     }
     renderHero();
     renderTasks();
@@ -1623,7 +1623,7 @@
     if (urgent) {
       await sendChatMessage(`Acil Görev: "${taskObj.title}" — ${taskObj.description}`);
     }
-    triggerWhatsApp('task_added', `Zeyn Coffee · ${appState.currentUser.name} yeni görev ekledi: ${taskObj.title}`);
+    triggerTelegram('task_added', `<b>${escapeHtml(appState.currentUser.name)}</b> yeni görev ekledi: ${escapeHtml(taskObj.title)}`, true);
     showToast('Görev Eklendi', taskObj.title, 'success');
     renderAll();
   }
@@ -2473,108 +2473,119 @@
   }
 
   // ============================================================
-  // WHATSAPP CALLMEBOT AUTO-NOTIFICATIONS (Admin Managed)
+  // TELEGRAM BOT AUTO-NOTIFICATIONS (Admin Managed)
   // ============================================================
-  function getWhatsAppConfig() {
-    const raw = appState.settings.whatsapp_config;
+  function getTelegramConfig() {
+    const raw = appState.settings.telegram_config;
     if (raw && typeof raw === 'object') {
       return {
         enabled: !!raw.enabled,
+        botToken: String(raw.botToken || '').trim(),
         autoReport15: raw.autoReport15 !== false,
         onTaskDone: raw.onTaskDone !== false,
         onTaskAdded: !!raw.onTaskAdded,
         onPinned: !!raw.onPinned,
-        recipients: Array.isArray(raw.recipients) ? raw.recipients : []
+        chats: Array.isArray(raw.chats) ? raw.chats : []
       };
     }
-    return { enabled: false, autoReport15: true, onTaskDone: true, onTaskAdded: false, onPinned: false, recipients: [] };
+    return { enabled: false, botToken: '', autoReport15: true, onTaskDone: true, onTaskAdded: false, onPinned: false, chats: [] };
   }
 
-  async function triggerWhatsApp(eventType, text) {
+  async function triggerTelegram(eventType, text, html = false) {
     if (appState.mode !== 'cloud' || !supabase) return;
-    const cfg = getWhatsAppConfig();
-    if (!cfg.enabled || !cfg.recipients.length) return;
+    const cfg = getTelegramConfig();
+    if (!cfg.enabled || !cfg.botToken || !cfg.chats.length) return;
     if (eventType === 'task_done' && !cfg.onTaskDone) return;
     if (eventType === 'task_added' && !cfg.onTaskAdded) return;
     if (eventType === 'pinned' && !cfg.onPinned) return;
     try {
-      await supabase.functions.invoke('send-whatsapp', {
-        body: { text, eventType }
+      await supabase.functions.invoke('send-telegram', {
+        body: { text, eventType, html }
       });
     } catch {}
   }
 
-  function renderWhatsAppCard() {
-    const card = document.getElementById('admin-whatsapp-card');
+  function renderTelegramCard() {
+    const card = document.getElementById('admin-telegram-card');
     if (!card) return;
     const isAdmin = !!appState.currentUser?.is_admin;
     card.classList.toggle('hidden', !isAdmin);
     if (!isAdmin) return;
 
-    const cfg = getWhatsAppConfig();
-    const pill = document.getElementById('wa-status-pill');
-    if (cfg.enabled && cfg.recipients.length > 0) {
-      pill.textContent = `Aktif · ${cfg.recipients.length} kişi`;
+    const cfg = getTelegramConfig();
+    const pill = document.getElementById('tg-status-pill');
+    if (cfg.enabled && cfg.botToken && cfg.chats.length > 0) {
+      pill.textContent = `Aktif · ${cfg.chats.length} sohbet`;
       pill.className = 'freq-badge daily';
+    } else if (cfg.botToken && cfg.chats.length > 0) {
+      pill.textContent = 'Duraklatıldı';
+      pill.className = 'freq-badge';
     } else {
-      pill.textContent = cfg.recipients.length ? 'Duraklatıldı' : 'Kapalı';
+      pill.textContent = 'Kapalı';
       pill.className = 'freq-badge';
     }
 
-    document.getElementById('wa-enabled-in').checked = cfg.enabled;
-    const auto15El = document.getElementById('wa-auto15-in');
+    document.getElementById('tg-enabled-in').checked = cfg.enabled;
+    const auto15El = document.getElementById('tg-auto15-in');
     if (auto15El) auto15El.checked = cfg.autoReport15;
-    document.getElementById('wa-on-done-in').checked = cfg.onTaskDone;
-    document.getElementById('wa-on-added-in').checked = cfg.onTaskAdded;
-    document.getElementById('wa-on-pinned-in').checked = cfg.onPinned;
+    document.getElementById('tg-on-done-in').checked = cfg.onTaskDone;
+    document.getElementById('tg-on-added-in').checked = cfg.onTaskAdded;
+    document.getElementById('tg-on-pinned-in').checked = cfg.onPinned;
 
-    const listEl = document.getElementById('wa-recipients-list');
-    if (!cfg.recipients.length) {
-      listEl.innerHTML = `<p style="font-size:0.76rem; color:var(--text-soft);">Henüz kayıtlı WhatsApp numarası yok. Aşağıdan CallMeBot API anahtarıyla ekleyebilirsiniz.</p>`;
+    const tokenIn = document.getElementById('tg-token-in');
+    if (tokenIn && document.activeElement !== tokenIn) {
+      tokenIn.value = cfg.botToken || '';
+    }
+
+    const listEl = document.getElementById('tg-chats-list');
+    if (!cfg.chats.length) {
+      listEl.innerHTML = `<p style="font-size:0.76rem; color:var(--text-soft);">Henüz bağlı Telegram sohbeti veya grubu yok. Bot Token'ı kaydedip "Sohbeti / Grubu Otomatik Bul" butonuna basın.</p>`;
     } else {
-      listEl.innerHTML = cfg.recipients.map((r, idx) => `
+      listEl.innerHTML = cfg.chats.map((c, idx) => `
         <div class="user-row" style="padding:9px 11px;">
           <div style="min-width:0;">
-            <div style="font-size:0.83rem; font-weight:800;">${escapeHtml(r.name || 'Alıcı')}</div>
-            <div class="tabular" style="font-size:0.73rem; color:var(--text-muted);">+${escapeHtml(r.phone)} &middot; Key: ••••${escapeHtml(String(r.apikey).slice(-2))}</div>
+            <div style="font-size:0.83rem; font-weight:800;">${escapeHtml(c.name || 'Sohbet')}</div>
+            <div class="tabular" style="font-size:0.73rem; color:var(--text-muted);">ID: ${escapeHtml(c.chat_id)}${c.type ? ' &middot; ' + escapeHtml(c.type === 'private' ? 'Özel Mesaj' : 'Grup') : ''}</div>
           </div>
           <div style="display:flex; gap:5px; flex-shrink:0;">
-            <button type="button" class="btn-secondary" style="padding:5px 9px; font-size:0.74rem;" data-wa-test="${idx}">Test</button>
-            <button type="button" class="btn-danger-soft" style="padding:5px 9px; font-size:0.74rem;" data-wa-del="${idx}">Sil</button>
+            <button type="button" class="btn-secondary" style="padding:5px 9px; font-size:0.74rem;" data-tg-test="${idx}">Test</button>
+            <button type="button" class="btn-danger-soft" style="padding:5px 9px; font-size:0.74rem;" data-tg-del="${idx}">Sil</button>
           </div>
         </div>
       `).join('');
 
-      listEl.querySelectorAll('[data-wa-test]').forEach(btn => {
+      listEl.querySelectorAll('[data-tg-test]').forEach(btn => {
         btn.onclick = async () => {
-          const r = cfg.recipients[Number(btn.dataset.waTest)];
-          if (!r) return;
+          const c = cfg.chats[Number(btn.dataset.tgTest)];
+          if (!c || !cfg.botToken) return;
           if (appState.mode !== 'cloud' || !supabase) {
-            showToast('Bulut Gerekli', 'WhatsApp gönderimi için Bulut Canlı bağlantısı gerekir.', 'danger');
+            showToast('Bulut Gerekli', 'Telegram gönderimi için Bulut Canlı bağlantısı gerekir.', 'danger');
             return;
           }
-          showToast('Gönderiliyor', `+${r.phone} numarasına WhatsApp testi gönderiliyor...`);
-          const { data, error } = await supabase.functions.invoke('send-whatsapp', {
+          showToast('Gönderiliyor', `${c.name || c.chat_id} sohbetine test mesajı gönderiliyor...`);
+          const { data, error } = await supabase.functions.invoke('send-telegram', {
             body: {
-              text: `Zeyn Coffee · WhatsApp otomatik bildirim bağlantısı aktif (${r.name || 'Ekip'})`,
-              testRecipient: r
+              mode: 'test',
+              botToken: cfg.botToken,
+              chatId: c.chat_id,
+              text: `<b>Zeyn Coffee</b> · Telegram bot bağlantısı aktif! (${escapeHtml(c.name || 'Ekip')})`
             }
           });
           if (!error && data?.sent > 0) {
-            showToast('WhatsApp Gönderildi', `${r.name || r.phone} numarasına test mesajı ulaştı.`, 'success');
+            showToast('Telegram Gönderildi', `${c.name || c.chat_id} sohbetine test mesajı ulaştı.`, 'success');
           } else {
-            showToast('Gönderilemedi', data?.errors?.[0] || error?.message || 'Telefon numarası veya CallMeBot API Key hatalı olabilir.', 'danger');
+            showToast('Gönderilemedi', data?.errors?.[0] || error?.message || 'Bot Token veya Chat ID hatalı olabilir.', 'danger');
           }
         };
       });
 
-      listEl.querySelectorAll('[data-wa-del]').forEach(btn => {
+      listEl.querySelectorAll('[data-tg-del]').forEach(btn => {
         btn.onclick = async () => {
-          const next = cloneData(getWhatsAppConfig());
-          next.recipients.splice(Number(btn.dataset.waDel), 1);
-          await saveSetting('whatsapp_config', next);
-          renderWhatsAppCard();
-          showToast('Numara Kaldırıldı', 'WhatsApp listesinden çıkarıldı.');
+          const next = cloneData(getTelegramConfig());
+          next.chats.splice(Number(btn.dataset.tgDel), 1);
+          await saveSetting('telegram_config', next);
+          renderTelegramCard();
+          showToast('Sohbet Kaldırıldı', 'Telegram listesinden çıkarıldı.');
         };
       });
     }
@@ -2590,7 +2601,7 @@
     document.getElementById('admin-cloud-card').classList.toggle('hidden', !isAdmin);
     document.getElementById('admin-ops-card').classList.toggle('hidden', !isAdmin);
     document.getElementById('non-admin-notice').classList.toggle('hidden', isAdmin);
-    renderWhatsAppCard();
+    renderTelegramCard();
 
     // Populate self profile & PIN settings card (available to everyone!)
     if (appState.currentUser) {
@@ -3067,64 +3078,122 @@
       renderCalendar();
     };
 
-    ['wa-enabled-in', 'wa-auto15-in', 'wa-on-done-in', 'wa-on-added-in', 'wa-on-pinned-in'].forEach(id => {
+    ['tg-enabled-in', 'tg-auto15-in', 'tg-on-done-in', 'tg-on-added-in', 'tg-on-pinned-in'].forEach(id => {
       const el = document.getElementById(id);
       if (el) {
         el.onchange = async () => {
-          const next = cloneData(getWhatsAppConfig());
-          next.enabled = document.getElementById('wa-enabled-in').checked;
-          const a15 = document.getElementById('wa-auto15-in');
+          const next = cloneData(getTelegramConfig());
+          next.enabled = document.getElementById('tg-enabled-in').checked;
+          const a15 = document.getElementById('tg-auto15-in');
           next.autoReport15 = a15 ? a15.checked : true;
-          next.onTaskDone = document.getElementById('wa-on-done-in').checked;
-          next.onTaskAdded = document.getElementById('wa-on-added-in').checked;
-          next.onPinned = document.getElementById('wa-on-pinned-in').checked;
-          await saveSetting('whatsapp_config', next);
-          renderWhatsAppCard();
+          next.onTaskDone = document.getElementById('tg-on-done-in').checked;
+          next.onTaskAdded = document.getElementById('tg-on-added-in').checked;
+          next.onPinned = document.getElementById('tg-on-pinned-in').checked;
+          await saveSetting('telegram_config', next);
+          renderTelegramCard();
         };
       }
     });
 
-    document.getElementById('form-wa-add').onsubmit = async (e) => {
+    document.getElementById('form-tg-token').onsubmit = async (e) => {
       e.preventDefault();
-      const name = document.getElementById('wa-name-in').value.trim();
-      const phone = document.getElementById('wa-phone-in').value.replace(/[^0-9]/g, '');
-      const apikey = document.getElementById('wa-key-in').value.trim();
-      if (phone.length < 10 || !apikey) {
-        showToast('Eksik Bilgi', 'Telefonu 905xxxxxxxxx formatında ve API Key alanını eksiksiz girin.', 'danger');
+      const token = document.getElementById('tg-token-in').value.trim();
+      if (!token || !token.includes(':')) {
+        showToast('Geçersiz Token', '@BotFather\'dan aldığınız tam Bot Token anahtarını yapıştırın.', 'danger');
         return;
       }
-      const next = cloneData(getWhatsAppConfig());
-      next.recipients = next.recipients.filter(r => r.phone !== phone);
-      next.recipients.push({ name: name || 'Alıcı', phone, apikey });
+      const next = cloneData(getTelegramConfig());
+      next.botToken = token;
       next.enabled = true;
-      await saveSetting('whatsapp_config', next);
-      e.target.reset();
-      renderWhatsAppCard();
-      showToast('WhatsApp Eklendi', `${name || phone} listeye eklendi. "Test" ile hemen deneyebilirsiniz.`, 'success');
+      await saveSetting('telegram_config', next);
+      renderTelegramCard();
+      showToast('Bot Token Kaydedildi', 'Şimdi bota /start yazıp "Sohbeti / Grubu Otomatik Bul" butonuna basın.', 'success');
     };
 
-    document.getElementById('btn-wa-summary').onclick = async () => {
-      const cfg = getWhatsAppConfig();
-      if (!cfg.recipients.length) {
-        showToast('Numara Yok', 'Önce en az bir WhatsApp numarası ve CallMeBot API Key ekleyin.', 'danger');
+    document.getElementById('btn-tg-detect').onclick = async () => {
+      const token = (document.getElementById('tg-token-in').value || getTelegramConfig().botToken || '').trim();
+      if (!token || !token.includes(':')) {
+        showToast('Token Gerekli', 'Önce Bot Token alanına anahtarınızı girip Kaydet\'e basın.', 'danger');
         return;
       }
-      const bizToday = getTaskBusinessDate();
-      const dueToday = appState.tasks.filter(t => isTaskDueOnDate(t, bizToday));
-      const total = dueToday.length;
-      const doneList = dueToday.filter(t => !!getCompletion(t));
-      const pendingList = dueToday.filter(t => !getCompletion(t));
-      const dateStr = bizToday.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' });
-      const pendingPreview = pendingList.slice(0, 6).map(t => `- ${t.title}`).join('\n');
-      const text = `Zeyn Coffee · ${dateStr} Özeti\nTamamlanan: ${doneList.length}/${total}\nKalan: ${pendingList.length}${pendingPreview ? '\nKalanlardan bazıları:\n' + pendingPreview : '\nBugünün tüm görevleri tamamlandı!'}`;
-      showToast('Özet Gönderiliyor', 'WhatsApp numaralarına günün özeti iletiliyor...');
-      const { data, error } = await supabase.functions.invoke('send-whatsapp', {
-        body: { text, eventType: 'summary' }
+      if (appState.mode !== 'cloud' || !supabase) {
+        showToast('Bulut Gerekli', 'Telegram bağlantısı için Bulut Canlı modu gerekir.', 'danger');
+        return;
+      }
+      showToast('Aranıyor', 'Telegram botuna son mesaj gönderen sohbetler taranıyor...');
+      const { data, error } = await supabase.functions.invoke('send-telegram', {
+        body: { mode: 'detect_chats', botToken: token }
+      });
+      if (error || !data?.ok) {
+        showToast('Bulunamadı', data?.error || error?.message || 'Bot Token geçersiz olabilir.', 'danger');
+        return;
+      }
+      const found = data.chats || [];
+      if (!found.length) {
+        showToast('Sohbet Bulunamadı', 'Telegram\'da bota /start yazın (veya gruba ekleyip bir mesaj yazın) sonra tekrar tıklayın.', 'info');
+        return;
+      }
+      const box = document.getElementById('tg-detected-box');
+      const list = document.getElementById('tg-detected-list');
+      box.classList.remove('hidden');
+      list.innerHTML = found.map((c, idx) => `
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 9px; border-radius:9px; background:var(--bg-elevated); border:1px solid var(--border);">
+          <div style="min-width:0;">
+            <div style="font-size:0.81rem; font-weight:800;">${escapeHtml(c.name)}</div>
+            <div class="tabular" style="font-size:0.71rem; color:var(--text-muted);">${escapeHtml(c.chat_id)} · ${escapeHtml(c.type === 'private' ? 'Özel Mesaj' : 'Grup')}</div>
+          </div>
+          <button type="button" class="btn-primary" style="padding:5px 10px; font-size:0.74rem;" data-add-detected="${idx}">Ekle</button>
+        </div>
+      `).join('');
+
+      list.querySelectorAll('[data-add-detected]').forEach(btn => {
+        btn.onclick = async () => {
+          const picked = found[Number(btn.dataset.addDetected)];
+          if (!picked) return;
+          const next = cloneData(getTelegramConfig());
+          next.botToken = token;
+          next.enabled = true;
+          next.chats = next.chats.filter(x => String(x.chat_id) !== String(picked.chat_id));
+          next.chats.push({ name: picked.name, chat_id: String(picked.chat_id), type: picked.type });
+          await saveSetting('telegram_config', next);
+          box.classList.add('hidden');
+          renderTelegramCard();
+          showToast('Sohbet Eklendi', `${picked.name} eklendi. "Test" ile hemen deneyebilirsiniz.`, 'success');
+        };
+      });
+    };
+
+    document.getElementById('form-tg-add-chat').onsubmit = async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('tg-chat-name-in').value.trim();
+      const chatId = document.getElementById('tg-chat-id-in').value.trim();
+      if (!chatId) return;
+      const next = cloneData(getTelegramConfig());
+      const tokenVal = document.getElementById('tg-token-in').value.trim();
+      if (tokenVal) next.botToken = tokenVal;
+      next.chats = next.chats.filter(c => String(c.chat_id) !== chatId);
+      next.chats.push({ name: name || 'Telegram Sohbeti', chat_id: chatId, type: chatId.startsWith('-') ? 'group' : 'private' });
+      next.enabled = true;
+      await saveSetting('telegram_config', next);
+      e.target.reset();
+      renderTelegramCard();
+      showToast('Sohbet Eklendi', `${name || chatId} listeye eklendi.`, 'success');
+    };
+
+    document.getElementById('btn-tg-summary').onclick = async () => {
+      const cfg = getTelegramConfig();
+      if (!cfg.botToken || !cfg.chats.length) {
+        showToast('Eksik Kurulum', 'Önce Bot Token kaydedip en az bir Telegram sohbeti veya grubu ekleyin.', 'danger');
+        return;
+      }
+      showToast('Özet Gönderiliyor', 'Telegram sohbetlerine günün özeti iletiliyor...');
+      const { data, error } = await supabase.functions.invoke('send-telegram', {
+        body: { mode: 'daily_report', manual: true }
       });
       if (!error && data?.sent > 0) {
-        showToast('Özet Gönderildi', `${data.sent} WhatsApp numarasına günün özeti gönderildi.`, 'success');
+        showToast('Özet Gönderildi', `${data.sent} Telegram sohbetine günün özeti gönderildi.`, 'success');
       } else {
-        showToast('Gönderilemedi', data?.errors?.[0] || error?.message || 'WhatsApp ayarlarını kontrol edin.', 'danger');
+        showToast('Gönderilemedi', data?.errors?.[0] || error?.message || 'Telegram ayarlarını kontrol edin.', 'danger');
       }
     };
 
