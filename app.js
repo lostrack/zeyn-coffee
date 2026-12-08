@@ -78,6 +78,7 @@
     chevUp: `<svg class="ic ic-sm" viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"/></svg>`,
     chevDown: `<svg class="ic ic-sm" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>`,
     layers: `<svg class="ic" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>`,
+    grip: `<svg class="ic ic-sm" viewBox="0 0 24 24"><circle cx="9" cy="5" r="1.3" fill="currentColor" stroke="none"/><circle cx="15" cy="5" r="1.3" fill="currentColor" stroke="none"/><circle cx="9" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="9" cy="19" r="1.3" fill="currentColor" stroke="none"/><circle cx="15" cy="19" r="1.3" fill="currentColor" stroke="none"/></svg>`,
     edit: `<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`,
     sliders: `<svg class="ic ic-sm" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>`,
     swap: `<svg class="ic ic-sm" viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>`,
@@ -404,7 +405,6 @@
     selectedDate: new Date(),
     selectedLoginStaffId: null,
     enteredPin: '',
-    reorderMode: false,
     // Shift UI state
     shiftWeekOffset: 0,      // 0 = current week, 1 = next week, -1 = previous week
     shiftEditStandard: false, // true when Admin is editing the general standard
@@ -1628,32 +1628,56 @@
     renderAll();
   }
 
-  async function moveTaskOrder(taskId, direction) {
+  async function dropTaskAt(taskId, targetCatId, beforeTaskId = null) {
     if (!appState.currentUser?.is_admin) return;
     const task = appState.tasks.find(t => t.id === taskId);
     if (!task) return;
-    const catId = normalizeCategoryId(task.category);
-    const group = appState.tasks
-      .filter(t => normalizeCategoryId(t.category) === catId)
+    const oldCatId = normalizeCategoryId(task.category);
+    const newCatId = normalizeCategoryId(targetCatId);
+    const movedCategory = oldCatId !== newCatId;
+
+    // Update category first
+    task.category = newCatId;
+
+    // Build full ordered list of target category excluding dragged task
+    const targetList = appState.tasks
+      .filter(t => t.id !== taskId && normalizeCategoryId(t.category) === newCatId)
       .sort((a, b) => (Number(a.sort_order) || 999) - (Number(b.sort_order) || 999));
 
-    const idx = group.findIndex(t => t.id === taskId);
-    const targetIdx = idx + direction;
-    if (idx === -1 || targetIdx < 0 || targetIdx >= group.length) return;
+    if (beforeTaskId) {
+      const insertIdx = targetList.findIndex(t => t.id === beforeTaskId);
+      if (insertIdx >= 0) targetList.splice(insertIdx, 0, task);
+      else targetList.push(task);
+    } else {
+      targetList.push(task);
+    }
 
-    const [moved] = group.splice(idx, 1);
-    group.splice(targetIdx, 0, moved);
-
-    const updates = group.map((t, i) => {
+    const dbUpdates = [];
+    targetList.forEach((t, i) => {
       t.sort_order = i + 1;
-      return { id: t.id, sort_order: i + 1 };
+      dbUpdates.push({ id: t.id, category: newCatId, sort_order: i + 1 });
     });
+
+    if (movedCategory) {
+      const oldList = appState.tasks
+        .filter(t => normalizeCategoryId(t.category) === oldCatId)
+        .sort((a, b) => (Number(a.sort_order) || 999) - (Number(b.sort_order) || 999));
+      oldList.forEach((t, i) => {
+        t.sort_order = i + 1;
+        dbUpdates.push({ id: t.id, category: oldCatId, sort_order: i + 1 });
+      });
+    }
 
     renderTasks();
     if (appState.mode === 'cloud' && supabase) {
-      await Promise.all(updates.map(u => supabase.from('zeyn_tasks').update({ sort_order: u.sort_order }).eq('id', u.id)));
+      await Promise.all(dbUpdates.map(u =>
+        supabase.from('zeyn_tasks').update({ category: u.category, sort_order: u.sort_order }).eq('id', u.id)
+      ));
     } else {
       persistLocalData();
+    }
+    if (movedCategory) {
+      showToast('Görev Taşındı', `"${task.title}" → ${getCategoryMeta(newCatId).name}`, 'success');
     }
   }
 
@@ -1917,15 +1941,7 @@
     const strip = document.getElementById('filter-pills');
     if (!strip) return;
     const isAdmin = !!appState.currentUser?.is_admin;
-    const reorderBtn = document.getElementById('btn-toggle-reorder');
     const catBtn = document.getElementById('btn-open-categories');
-    if (reorderBtn) {
-      reorderBtn.classList.toggle('hidden', !isAdmin);
-      reorderBtn.style.borderColor = appState.reorderMode ? 'var(--brand)' : '';
-      reorderBtn.style.color = appState.reorderMode ? 'var(--brand)' : '';
-      const lbl = document.getElementById('reorder-btn-label');
-      if (lbl) lbl.textContent = appState.reorderMode ? 'Tamam' : 'Sırala';
-    }
     if (catBtn) catBtn.classList.toggle('hidden', !isAdmin);
 
     const cats = getCategories();
@@ -1958,7 +1974,7 @@
     const q = appState.search.trim().toLowerCase();
     const isAdmin = !!appState.currentUser?.is_admin;
     const bizToday = getTaskBusinessDate();
-    const showAllTemplates = appState.filter === 'all_templates' || (isAdmin && appState.reorderMode);
+    const showAllTemplates = appState.filter === 'all_templates';
 
     const filtered = appState.tasks.filter(t => {
       const isDue = isTaskDueOnDate(t, bizToday);
@@ -1990,14 +2006,7 @@
     cats.forEach((catObj, catIdx) => {
       const items = filtered
         .filter(t => normalizeCategoryId(t.category) === catObj.id)
-        .sort((a, b) => {
-          if (isAdmin && appState.reorderMode) {
-            return (Number(a.sort_order) || 999) - (Number(b.sort_order) || 999);
-          }
-          const doneDiff = Number(!!getCompletion(a)) - Number(!!getCompletion(b));
-          if (doneDiff !== 0) return doneDiff;
-          return (Number(a.sort_order) || 999) - (Number(b.sort_order) || 999);
-        });
+        .sort((a, b) => (Number(a.sort_order) || 999) - (Number(b.sort_order) || 999));
 
       if (!items.length) return;
       const cat = getCategoryMeta(catObj.id);
@@ -2005,9 +2014,10 @@
       const pct = Math.round((doneCnt / items.length) * 100);
 
       html += `
-        <div class="cat-section">
+        <div class="cat-section" data-cat-section="${escapeHtml(catObj.id)}">
           <div class="cat-header">
             <div class="cat-title-wrap">
+              ${isAdmin ? `<button type="button" class="drag-handle cat-drag-handle" data-drag-cat="${escapeHtml(catObj.id)}" title="Kategoriyi sürükleyerek sırala" aria-label="Kategoriyi sürükle">${ICONS.grip}</button>` : ''}
               <span class="cat-icon-badge">${cat.icon}</span>
               <h3 class="cat-title">${catIdx + 1}. ${escapeHtml(cat.name)}</h3>
             </div>
@@ -2016,14 +2026,15 @@
               <div class="cat-bar"><div class="cat-bar-fill" style="width:${pct}%"></div></div>
             </div>
           </div>
-          <div>
-            ${items.map((t, itemIdx) => {
+          <div class="cat-tasks-wrap" data-cat-tasks="${escapeHtml(catObj.id)}">
+            ${items.map(t => {
               const comp = getCompletion(t);
               const done = !!comp;
               const fm = formatTaskFreqBadge(t);
               const isDue = isTaskDueOnDate(t, bizToday);
               return `
-                <div class="task-row ${done ? 'done' : ''}" data-task-id="${t.id}">
+                <div class="task-row ${done ? 'done' : ''}" data-task-id="${t.id}" data-task-cat="${escapeHtml(catObj.id)}">
+                  ${isAdmin ? `<button type="button" class="drag-handle task-drag-handle" data-drag-task="${t.id}" title="Basılı tutup sürükleyerek taşı" aria-label="Görevi sürükleyerek taşı">${ICONS.grip}</button>` : ''}
                   <button type="button" class="check-btn ${done ? 'checked' : ''}" data-toggle="${t.id}" aria-label="${escapeHtml(t.title)} tamamla">
                     <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>
                   </button>
@@ -2038,13 +2049,8 @@
                     ${done ? `<div class="task-meta">${ICONS.check}<span>${escapeHtml(comp.completed_by)} &middot; ${fmtTime(comp.completed_at)}</span></div>` : ''}
                   </div>
                   <div class="task-actions">
-                    ${isAdmin && appState.reorderMode ? `
-                      <button type="button" class="task-mini-btn" data-move-up="${t.id}" title="Yukarı taşı" ${itemIdx === 0 ? 'disabled style="opacity:0.3;"' : ''}>${ICONS.chevUp}</button>
-                      <button type="button" class="task-mini-btn" data-move-down="${t.id}" title="Aşağı taşı" ${itemIdx === items.length - 1 ? 'disabled style="opacity:0.3;"' : ''}>${ICONS.chevDown}</button>
-                    ` : `
-                      <button type="button" class="task-mini-btn" data-mention="${t.id}" title="Sohbette paylaş">${ICONS.chat}</button>
-                    `}
-                    ${isAdmin ? `<button type="button" class="task-mini-btn" data-edit-task="${t.id}" title="Görevi düzenle / kategori değiştir">${ICONS.edit}</button>` : ''}
+                    <button type="button" class="task-mini-btn" data-mention="${t.id}" title="Sohbette paylaş">${ICONS.chat}</button>
+                    ${isAdmin ? `<button type="button" class="task-mini-btn" data-edit-task="${t.id}" title="Görevi düzenle">${ICONS.edit}</button>` : ''}
                     ${isAdmin ? `<button type="button" class="task-mini-btn del" data-delete="${t.id}" title="Görevi sil (Admin)">${ICONS.trash}</button>` : ''}
                   </div>
                 </div>
@@ -2072,12 +2078,6 @@
     container.querySelectorAll('[data-edit-task]').forEach(btn => {
       btn.onclick = () => openTaskModal(btn.dataset.editTask);
     });
-    container.querySelectorAll('[data-move-up]').forEach(btn => {
-      btn.onclick = () => moveTaskOrder(btn.dataset.moveUp, -1);
-    });
-    container.querySelectorAll('[data-move-down]').forEach(btn => {
-      btn.onclick = () => moveTaskOrder(btn.dataset.moveDown, 1);
-    });
     container.querySelectorAll('[data-mention]').forEach(btn => {
       btn.onclick = () => {
         const t = appState.tasks.find(x => x.id === btn.dataset.mention);
@@ -2086,6 +2086,219 @@
         sendChatMessage(`Görev notu: "${t.title}" (${done ? 'Tamamlandı' : 'Bekliyor'})`);
         showToast('Sohbete Paylaşıldı', t.title);
       };
+    });
+
+    if (isAdmin) {
+      initDragHandlers(container);
+    }
+  }
+
+  // Direct Touch & Mouse Drag-Handle Engine (Tasks + Categories)
+  function initDragHandlers(container) {
+    // 1. TASK DRAG (Intra-category & Cross-category)
+    container.querySelectorAll('[data-drag-task]').forEach(handle => {
+      handle.addEventListener('pointerdown', (e) => {
+        if (e.button !== undefined && e.button !== 0) return;
+        e.preventDefault();
+        e.stopPropagation();
+
+        const taskId = handle.dataset.dragTask;
+        const row = handle.closest('.task-row');
+        if (!row) return;
+
+        const rect = row.getBoundingClientRect();
+        const offsetY = e.clientY - rect.top;
+
+        const ghost = row.cloneNode(true);
+        ghost.classList.add('drag-ghost');
+        ghost.style.left = `${rect.left}px`;
+        ghost.style.top = `${rect.top}px`;
+        ghost.style.width = `${rect.width}px`;
+        document.body.appendChild(ghost);
+
+        row.classList.add('dragging-source');
+
+        const indicator = document.createElement('div');
+        indicator.className = 'drop-indicator';
+
+        let dropTargetCat = row.dataset.taskCat;
+        let dropBeforeTaskId = null;
+        let scrollRaf = null;
+        let lastClientY = e.clientY;
+
+        try { handle.setPointerCapture(e.pointerId); } catch {}
+
+        const updateDropPosition = (clientY) => {
+          ghost.style.top = `${clientY - offsetY}px`;
+          const sections = Array.from(container.querySelectorAll('.cat-section'));
+          sections.forEach(s => s.classList.remove('drag-over-cat'));
+
+          let activeSection = null;
+          let minSecDist = Infinity;
+          for (const sec of sections) {
+            const sr = sec.getBoundingClientRect();
+            if (clientY >= sr.top && clientY <= sr.bottom) {
+              activeSection = sec;
+              break;
+            }
+            const dist = Math.min(Math.abs(clientY - sr.top), Math.abs(clientY - sr.bottom));
+            if (dist < minSecDist) {
+              minSecDist = dist;
+              activeSection = sec;
+            }
+          }
+          if (!activeSection) return;
+
+          activeSection.classList.add('drag-over-cat');
+          dropTargetCat = activeSection.dataset.catSection;
+          const wrap = activeSection.querySelector('.cat-tasks-wrap');
+          const rows = Array.from(wrap.querySelectorAll('.task-row')).filter(r => r !== row);
+
+          let inserted = false;
+          dropBeforeTaskId = null;
+          for (const r of rows) {
+            const rr = r.getBoundingClientRect();
+            if (clientY < rr.top + rr.height / 2) {
+              wrap.insertBefore(indicator, r);
+              dropBeforeTaskId = r.dataset.taskId;
+              inserted = true;
+              break;
+            }
+          }
+          if (!inserted) {
+            wrap.appendChild(indicator);
+            dropBeforeTaskId = null;
+          }
+        };
+
+        const autoScrollLoop = () => {
+          const edge = 72;
+          if (lastClientY < edge) window.scrollBy(0, -10);
+          else if (lastClientY > window.innerHeight - edge) window.scrollBy(0, 10);
+          scrollRaf = requestAnimationFrame(autoScrollLoop);
+        };
+        scrollRaf = requestAnimationFrame(autoScrollLoop);
+        updateDropPosition(e.clientY);
+
+        const onMove = (ev) => {
+          ev.preventDefault();
+          lastClientY = ev.clientY;
+          updateDropPosition(ev.clientY);
+        };
+
+        const cleanup = (commit) => {
+          cancelAnimationFrame(scrollRaf);
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onUp);
+          window.removeEventListener('pointercancel', onCancel);
+          ghost.remove();
+          indicator.remove();
+          row.classList.remove('dragging-source');
+          container.querySelectorAll('.cat-section').forEach(s => s.classList.remove('drag-over-cat'));
+          if (commit && dropTargetCat) {
+            dropTaskAt(taskId, dropTargetCat, dropBeforeTaskId);
+          }
+        };
+
+        const onUp = () => cleanup(true);
+        const onCancel = () => cleanup(false);
+
+        window.addEventListener('pointermove', onMove, { passive: false });
+        window.addEventListener('pointerup', onUp);
+        window.addEventListener('pointercancel', onCancel);
+      });
+    });
+
+    // 2. CATEGORY DRAG (Reorder Categories directly on main screen)
+    container.querySelectorAll('[data-drag-cat]').forEach(handle => {
+      handle.addEventListener('pointerdown', (e) => {
+        if (e.button !== undefined && e.button !== 0) return;
+        e.preventDefault();
+        e.stopPropagation();
+
+        const catId = handle.dataset.dragCat;
+        const section = handle.closest('.cat-section');
+        const header = section?.querySelector('.cat-header');
+        if (!section || !header) return;
+
+        const rect = header.getBoundingClientRect();
+        const offsetY = e.clientY - rect.top;
+
+        const ghost = header.cloneNode(true);
+        ghost.classList.add('drag-ghost');
+        ghost.style.left = `${rect.left}px`;
+        ghost.style.top = `${rect.top}px`;
+        ghost.style.width = `${rect.width}px`;
+        document.body.appendChild(ghost);
+
+        section.classList.add('dragging-source');
+
+        const indicator = document.createElement('div');
+        indicator.className = 'drop-indicator';
+        indicator.style.margin = '6px 0';
+
+        let targetBeforeCatId = null;
+
+        try { handle.setPointerCapture(e.pointerId); } catch {}
+
+        const updateCatDrop = (clientY) => {
+          ghost.style.top = `${clientY - offsetY}px`;
+          const sections = Array.from(container.querySelectorAll('.cat-section')).filter(s => s !== section);
+          let placed = false;
+          targetBeforeCatId = null;
+          for (const sec of sections) {
+            const sr = sec.getBoundingClientRect();
+            if (clientY < sr.top + sr.height / 2) {
+              container.insertBefore(indicator, sec);
+              targetBeforeCatId = sec.dataset.catSection;
+              placed = true;
+              break;
+            }
+          }
+          if (!placed) {
+            container.appendChild(indicator);
+            targetBeforeCatId = null;
+          }
+        };
+
+        updateCatDrop(e.clientY);
+
+        const onMove = (ev) => {
+          ev.preventDefault();
+          updateCatDrop(ev.clientY);
+        };
+
+        const cleanup = async (commit) => {
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onUp);
+          window.removeEventListener('pointercancel', onCancel);
+          ghost.remove();
+          indicator.remove();
+          section.classList.remove('dragging-source');
+
+          if (commit) {
+            const next = cloneData(getCategories());
+            const fromIdx = next.findIndex(c => c.id === catId);
+            if (fromIdx === -1) return;
+            const [moved] = next.splice(fromIdx, 1);
+            if (targetBeforeCatId) {
+              const toIdx = next.findIndex(c => c.id === targetBeforeCatId);
+              if (toIdx >= 0) next.splice(toIdx, 0, moved);
+              else next.push(moved);
+            } else {
+              next.push(moved);
+            }
+            await saveCategories(next);
+          }
+        };
+
+        const onUp = () => cleanup(true);
+        const onCancel = () => cleanup(false);
+
+        window.addEventListener('pointermove', onMove, { passive: false });
+        window.addEventListener('pointerup', onUp);
+        window.addEventListener('pointercancel', onCancel);
+      });
     });
   }
 
@@ -2432,7 +2645,7 @@
     const bento = document.getElementById('dashboard-bento');
     if (bento) bento.classList.toggle('hidden', view !== 'tasks');
 
-    ['tasks', 'calendar', 'map', 'chat', 'team'].forEach(v => {
+    ['tasks', 'calendar', 'chat', 'team'].forEach(v => {
       const el = document.getElementById('view-' + v);
       if (!el) return;
       el.classList.toggle('hidden', v !== view);
@@ -2679,19 +2892,6 @@
       appState.search = e.target.value;
       renderTasks();
     };
-
-    const reorderBtn = document.getElementById('btn-toggle-reorder');
-    if (reorderBtn) {
-      reorderBtn.onclick = () => {
-        if (!appState.currentUser?.is_admin) return;
-        appState.reorderMode = !appState.reorderMode;
-        renderFilterPills();
-        renderTasks();
-        if (appState.reorderMode) {
-          showToast('Sıralama Modu Açık', 'Görevleri yukarı/aşağı taşıyabilir veya kalem simgesiyle kategorisini değiştirebilirsiniz.');
-        }
-      };
-    }
 
     const catMgrBtn = document.getElementById('btn-open-categories');
     if (catMgrBtn) {

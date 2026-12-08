@@ -43,7 +43,96 @@
         <button id="login-theme-btn" class="icon-btn" title="Gece / Gündüz Modu" aria-label="Tema değiştir"></button>
       </div>
 
-      <p style="margin-top:18px; font-size:0.8rem; color:var(--text-muted); font-weight:600;">
+      <!-- Minimal 2-Floor Zeyn Coffee Vector Illustration (Decorative) -->
+      <div class="login-cafe-art" aria-hidden="true">
+        <svg viewBox="0 0 420 132" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id="cafeAwning" width="12" height="12" patternUnits="userSpaceOnUse">
+              <rect width="6" height="12" fill="var(--brand)" opacity="0.82"/>
+              <rect x="6" width="6" height="12" fill="var(--bg-elevated)"/>
+            </pattern>
+          </defs>
+          <!-- Soft Sky Backdrop -->
+          <rect x="0" y="0" width="420" height="132" rx="14" fill="var(--bg)"/>
+          <!-- Ground Line -->
+          <line x1="20" y1="118" x2="400" y2="118" stroke="var(--border-strong)" stroke-width="1.6" stroke-linecap="round"/>
+
+          <!-- Left Garden Patio (Bahçe): Umbrella, Bistro Table & Potted Plant -->
+          <g>
+            <!-- Potted Olive Plant -->
+            <path d="M 38 118 L 41 105 H 55 L 58 118 Z" fill="var(--brand-soft)" stroke="var(--brand)" stroke-width="1.3"/>
+            <path d="M 48 105 V 88 M 48 96 C 41 93 39 87 44 84 M 48 92 C 55 89 57 83 52 80 M 48 88 C 46 80 51 77 50 85" fill="none" stroke="var(--sage)" stroke-width="1.6" stroke-linecap="round"/>
+            <!-- Garden Bistro Table & Chairs -->
+            <line x1="94" y1="100" x2="94" y2="118" stroke="var(--border-strong)" stroke-width="1.6"/>
+            <line x1="86" y1="118" x2="102" y2="118" stroke="var(--border-strong)" stroke-width="1.6" stroke-linecap="round"/>
+            <line x1="78" y1="100" x2="110" y2="100" stroke="var(--text)" stroke-width="2" stroke-linecap="round"/>
+            <!-- Small Coffee Cup on Garden Table -->
+            <rect x="91" y="95" width="6" height="5" rx="1.2" fill="var(--brand)"/>
+            <!-- Left Chair -->
+            <path d="M 70 118 V 96 M 70 106 H 80 V 118" fill="none" stroke="var(--border-strong)" stroke-width="1.4" stroke-linecap="round"/>
+            <!-- Right Chair -->
+            <path d="M 118 118 V 96 M 118 106 H 108 V 118" fill="none" stroke="var(--border-strong)" stroke-width="1.4" stroke-linecap="round"/>
+            <!-- Garden Awning / Canopy -->
+            <path d="M 62 79 Q 94 67 126 79 Z" fill="var(--sage-soft)" stroke="var(--sage)" stroke-width="1.4"/>
+            <line x1="94" y1="73" x2="94" y2="100" stroke="var(--sage)" stroke-width="1.3" stroke-dasharray="2 2"/>
+          </g>
+
+          <!-- Main 2-Story Zeyn Coffee Building -->
+          <g>
+            <!-- Building Body -->
+            <rect x="142" y="18" width="212" height="100" rx="4" fill="var(--bg-elevated)" stroke="var(--border-strong)" stroke-width="1.7"/>
+            <!-- Roof Cornice -->
+            <rect x="136" y="13" width="224" height="7" rx="3" fill="var(--bg-subtle)" stroke="var(--border-strong)" stroke-width="1.5"/>
+
+            <!-- UPPER FLOOR (2. Kat) — 3 Warm Arched Windows + Balcony Rail -->
+            <g>
+              <path d="M 160 54 V 35 A 14 14 0 0 1 188 35 V 54 Z" fill="var(--amber-soft)" stroke="var(--border-strong)" stroke-width="1.4"/>
+              <line x1="174" y1="21" x2="174" y2="54" stroke="var(--border-strong)" stroke-width="1" opacity="0.6"/>
+              <path d="M 234 54 V 35 A 14 14 0 0 1 262 35 V 54 Z" fill="var(--amber-soft)" stroke="var(--border-strong)" stroke-width="1.4"/>
+              <line x1="248" y1="21" x2="248" y2="54" stroke="var(--border-strong)" stroke-width="1" opacity="0.6"/>
+              <path d="M 308 54 V 35 A 14 14 0 0 1 336 35 V 54 Z" fill="var(--amber-soft)" stroke="var(--border-strong)" stroke-width="1.4"/>
+              <line x1="322" y1="21" x2="322" y2="54" stroke="var(--border-strong)" stroke-width="1" opacity="0.6"/>
+              <!-- Subtle Balcony Railing -->
+              <line x1="154" y1="54" x2="342" y2="54" stroke="var(--border-strong)" stroke-width="1.4"/>
+            </g>
+
+            <!-- Signboard Frieze: ZEYN COFFEE -->
+            <rect x="148" y="59" width="200" height="16" rx="3" fill="var(--text)"/>
+            <text x="248" y="70.5" text-anchor="middle" fill="var(--bg-elevated)" font-family="Fraunces, Georgia, serif" font-size="9.5" font-weight="700" letter-spacing="2.2">ZEYN COFFEE</text>
+
+            <!-- Striped Cafe Awning -->
+            <path d="M 148 76 H 348 L 354 85 H 142 Z" fill="url(#cafeAwning)" stroke="var(--brand)" stroke-width="1.2"/>
+
+            <!-- GROUND FLOOR (1. Kat): Entrance Door + Espresso Bar Window -->
+            <!-- Entry Door -->
+            <rect x="156" y="88" width="38" height="30" rx="2" fill="var(--bg-subtle)" stroke="var(--border-strong)" stroke-width="1.4"/>
+            <rect x="162" y="93" width="26" height="16" rx="1.5" fill="var(--bg-elevated)" stroke="var(--border)" stroke-width="1"/>
+            <circle cx="189" cy="105" r="1.5" fill="var(--brand)"/>
+
+            <!-- Wide Cafe Bar Window -->
+            <rect x="206" y="88" width="134" height="24" rx="2.5" fill="var(--brand-soft)" stroke="var(--border-strong)" stroke-width="1.4"/>
+            <!-- Espresso Machine Silhouette inside Window -->
+            <rect x="220" y="97" width="26" height="14" rx="2" fill="var(--bg-elevated)" stroke="var(--brand)" stroke-width="1.2"/>
+            <line x1="224" y1="102" x2="242" y2="102" stroke="var(--brand)" stroke-width="1.1"/>
+            <!-- Bar Counter & Pendant Lights -->
+            <line x1="274" y1="88" x2="274" y2="95" stroke="var(--amber)" stroke-width="1.1"/>
+            <circle cx="274" cy="96.5" r="2.2" fill="var(--amber)"/>
+            <line x1="306" y1="88" x2="306" y2="95" stroke="var(--amber)" stroke-width="1.1"/>
+            <circle cx="306" cy="96.5" r="2.2" fill="var(--amber)"/>
+            <!-- Steaming Cup Icon on Counter -->
+            <path d="M 285 105 h 9 v 5 a 2 2 0 0 1 -2 2 h -5 a 2 2 0 0 1 -2 -2 z" fill="var(--brand)"/>
+            <path d="M 288 102 q 1 -2 0 -3 M 292 102 q 1 -2 0 -3" fill="none" stroke="var(--brand)" stroke-width="1" stroke-linecap="round"/>
+          </g>
+
+          <!-- Right Decorative Plant -->
+          <g>
+            <path d="M 366 118 L 369 107 H 381 L 384 118 Z" fill="var(--sage-soft)" stroke="var(--sage)" stroke-width="1.3"/>
+            <path d="M 375 107 V 93 M 375 100 C 370 98 368 94 372 91 M 375 97 C 380 95 382 91 378 88" fill="none" stroke="var(--sage)" stroke-width="1.5" stroke-linecap="round"/>
+          </g>
+        </svg>
+      </div>
+
+      <p style="margin-top:14px; font-size:0.8rem; color:var(--text-muted); font-weight:600;">
         Kullanıcı seçin ve 4 haneli PIN kodunuzu girin
       </p>
 
@@ -119,10 +208,6 @@
           <button class="nav-item" data-nav="calendar">
             <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
             <span>Takvim</span>
-          </button>
-          <button class="nav-item" data-nav="map">
-            <svg class="ic" viewBox="0 0 24 24"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
-            <span>Kroki</span>
           </button>
           <button class="nav-item" data-nav="chat">
             <svg class="ic" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
@@ -208,11 +293,7 @@
                 </svg>
                 <input id="task-search" class="search-input" type="search" placeholder="Görev ara (bahçe, espresso, üst kat, branda)..." />
               </div>
-              <button type="button" id="btn-toggle-reorder" class="btn-secondary hidden" title="Görev sıralamasını düzenle" style="white-space:nowrap;">
-                <svg class="ic ic-sm" viewBox="0 0 24 24"><line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/><polyline points="10 3 12 1 14 3"/><polyline points="10 21 12 23 14 21"/></svg>
-                <span id="reorder-btn-label">Sırala</span>
-              </button>
-              <button type="button" id="btn-open-categories" class="btn-secondary hidden" title="Kategorileri düzenle ve sırala" style="white-space:nowrap;">
+              <button type="button" id="btn-open-categories" class="btn-secondary hidden" title="Kategori ekle veya adını değiştir" style="white-space:nowrap;">
                 <svg class="ic ic-sm" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
                 <span>Kategoriler</span>
               </button>
@@ -284,194 +365,6 @@
           <h4 id="cal-agenda-title" style="font-size:0.95rem; font-weight:800;"></h4>
           <p id="cal-agenda-sub" style="font-size:0.77rem; color:var(--text-muted); margin-top:2px; margin-bottom:12px;"></p>
           <div id="cal-agenda-list" style="display:flex; flex-direction:column; gap:8px; max-height:460px; overflow-y:auto;"></div>
-        </div>
-      </section>
-
-      <!-- =====================================================
-           VIEW 2B: 2-FLOOR VECTOR CAFE MAP (Visual Architectural Plan)
-           ===================================================== -->
-      <section id="view-map" class="hidden" style="display:flex; flex-direction:column; gap:14px;">
-        <div class="panel-card" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
-          <div>
-            <h3 style="font-family:var(--font-display); font-size:1.15rem; font-weight:700;">Zeyn Coffee — 2 Katlı Kafe Krokisi</h3>
-            <p style="font-size:0.78rem; color:var(--text-muted);">1. Bahçe &middot; 2. Bar (Zemin Kat) &middot; 3. Üst Kat vektörel yerleşim planı</p>
-          </div>
-          <div style="display:flex; flex-wrap:wrap; gap:12px; font-size:0.74rem; font-weight:700; color:var(--text-muted);">
-            <span style="display:inline-flex; align-items:center; gap:5px;"><span class="cal-dot" style="background:var(--sage);"></span>Bahçe</span>
-            <span style="display:inline-flex; align-items:center; gap:5px;"><span class="cal-dot" style="background:var(--brand);"></span>Bar</span>
-            <span style="display:inline-flex; align-items:center; gap:5px;"><span class="cal-dot" style="background:var(--amber);"></span>Üst Kat</span>
-          </div>
-        </div>
-
-        <div class="map-grid">
-          <!-- ZEMİN KAT: BAHÇE + BAR -->
-          <div class="panel-card">
-            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
-              <h4 style="font-size:0.95rem; font-weight:800;">Zemin Kat — Bahçe &amp; Bar</h4>
-              <span class="freq-badge daily">Kat 0</span>
-            </div>
-            <div class="floor-svg-wrap">
-              <svg viewBox="0 0 600 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Zeyn Coffee Zemin Kat Krokisi">
-                <!-- Architectural Grid -->
-                <defs>
-                  <pattern id="bpGrid0" width="24" height="24" patternUnits="userSpaceOnUse">
-                    <path d="M 24 0 L 0 0 0 24" fill="none" stroke="var(--border)" stroke-width="0.6" opacity="0.55"/>
-                  </pattern>
-                  <pattern id="awningHatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-                    <line x1="0" y1="0" x2="0" y2="8" stroke="var(--sage)" stroke-width="1.4" opacity="0.4"/>
-                  </pattern>
-                </defs>
-                <rect x="0" y="0" width="600" height="360" fill="url(#bpGrid0)"/>
-
-                <!-- Outer Plot Boundary -->
-                <rect x="18" y="18" width="564" height="324" rx="14" fill="var(--bg-elevated)" stroke="var(--border-strong)" stroke-width="2.2"/>
-
-                <!-- ZONE 1: BAHÇE (Left Half) -->
-                <rect x="26" y="26" width="244" height="308" rx="10" fill="var(--sage-soft)" stroke="var(--sage)" stroke-width="1.5" stroke-dasharray="6 4"/>
-                <text x="42" y="50" fill="var(--sage)" font-size="13" font-weight="800" font-family="Plus Jakarta Sans, sans-serif">1. BAHÇE ALANI</text>
-
-                <!-- Köşe Branda -->
-                <rect x="36" y="64" width="110" height="54" rx="8" fill="url(#awningHatch)" stroke="var(--sage)" stroke-width="1.5"/>
-                <text x="91" y="95" text-anchor="middle" fill="var(--text)" font-size="11" font-weight="700" font-family="Plus Jakarta Sans, sans-serif">Köşe Branda</text>
-
-                <!-- Çöp Kovaları -->
-                <circle cx="238" cy="78" r="14" fill="var(--bg-elevated)" stroke="var(--sage)" stroke-width="1.5"/>
-                <text x="238" y="82" text-anchor="middle" fill="var(--text-muted)" font-size="9.5" font-weight="700">Çöp</text>
-
-                <!-- Bahçe Bar Masaları -->
-                <rect x="40" y="140" width="44" height="106" rx="8" fill="var(--bg-elevated)" stroke="var(--sage)" stroke-width="1.6"/>
-                <text x="62" y="196" text-anchor="middle" fill="var(--text)" font-size="10" font-weight="700" transform="rotate(-90 62 196)">Bar Masaları</text>
-
-                <!-- Bahçe Masaları (QR) -->
-                <g fill="var(--bg-elevated)" stroke="var(--sage)" stroke-width="1.5">
-                  <rect x="116" y="142" width="52" height="44" rx="8"/>
-                  <rect x="192" y="142" width="52" height="44" rx="8"/>
-                  <rect x="116" y="206" width="52" height="44" rx="8"/>
-                  <rect x="192" y="206" width="52" height="44" rx="8"/>
-                </g>
-                <g fill="var(--text-muted)" font-size="10" font-weight="700" text-anchor="middle">
-                  <text x="142" y="168">Masa 1</text>
-                  <text x="218" y="168">Masa 2</text>
-                  <text x="142" y="232">Masa 3</text>
-                  <text x="218" y="232">Masa 4</text>
-                </g>
-
-                <!-- İç Cam Pervazı (Divider between Garden & Interior) -->
-                <rect x="266" y="48" width="8" height="202" rx="3" fill="var(--bg-elevated)" stroke="var(--border-strong)" stroke-width="1.4"/>
-                <text x="256" y="280" text-anchor="end" fill="var(--text-muted)" font-size="9.5" font-weight="700">İç Cam Pervazı</text>
-
-                <!-- Giriş Kapısı -->
-                <path d="M 108 334 L 108 296 A 38 38 0 0 1 146 334" fill="none" stroke="var(--brand)" stroke-width="2" stroke-dasharray="4 3"/>
-                <text x="128" y="324" text-anchor="middle" fill="var(--brand)" font-size="10.5" font-weight="800">GİRİŞ</text>
-
-                <!-- ZONE 2: BAR & MUTFAK (Right Half) -->
-                <rect x="282" y="26" width="292" height="308" rx="10" fill="var(--brand-soft)" stroke="var(--brand)" stroke-width="1.6"/>
-                <text x="298" y="50" fill="var(--brand)" font-size="13" font-weight="800" font-family="Plus Jakarta Sans, sans-serif">2. BAR &amp; TEZGAH</text>
-
-                <!-- Ana Bar L-Tezgah -->
-                <path d="M 300 72 H 556 V 132 H 362 V 222 H 300 Z" fill="var(--bg-elevated)" stroke="var(--brand)" stroke-width="2" stroke-linejoin="round"/>
-                <text x="392" y="98" fill="var(--text)" font-size="11" font-weight="800">Espresso &amp; Değirmen</text>
-                <text x="392" y="114" fill="var(--text-muted)" font-size="9.5">Filtre · Çay Ocağı · Tost</text>
-
-                <!-- Tatlı Dolabı -->
-                <rect x="306" y="146" width="50" height="68" rx="6" fill="var(--amber-soft)" stroke="var(--amber)" stroke-width="1.4"/>
-                <text x="331" y="183" text-anchor="middle" fill="var(--text)" font-size="9.5" font-weight="700" transform="rotate(-90 331 183)">Tatlı Dolabı</text>
-
-                <!-- Arka Mutfak: Lavabo + Bulaşık + Mini Dolaplar -->
-                <rect x="384" y="152" width="172" height="58" rx="8" fill="var(--bg-elevated)" stroke="var(--border-strong)" stroke-width="1.5"/>
-                <text x="470" y="177" text-anchor="middle" fill="var(--text)" font-size="10.5" font-weight="700">Lavabo · Bulaşık Mak.</text>
-                <text x="470" y="194" text-anchor="middle" fill="var(--text-muted)" font-size="9.5">Mini Buzdolapları · Mop</text>
-
-                <!-- Merdiven Çıkışı (to Üst Kat) -->
-                <g transform="translate(432, 238)">
-                  <rect x="0" y="0" width="124" height="78" rx="8" fill="var(--bg-elevated)" stroke="var(--amber)" stroke-width="1.8"/>
-                  <line x1="18" y1="0" x2="18" y2="78" stroke="var(--border-strong)" stroke-width="1.2"/>
-                  <line x1="36" y1="0" x2="36" y2="78" stroke="var(--border-strong)" stroke-width="1.2"/>
-                  <line x1="54" y1="0" x2="54" y2="78" stroke="var(--border-strong)" stroke-width="1.2"/>
-                  <line x1="72" y1="0" x2="72" y2="78" stroke="var(--border-strong)" stroke-width="1.2"/>
-                  <line x1="90" y1="0" x2="90" y2="78" stroke="var(--border-strong)" stroke-width="1.2"/>
-                  <path d="M 16 39 H 104 M 94 31 L 104 39 L 94 47" fill="none" stroke="var(--amber)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                  <text x="62" y="68" text-anchor="middle" fill="var(--amber)" font-size="9.5" font-weight="800">Üst Kata Merdiven</text>
-                </g>
-
-                <!-- Servis / Kasa Geçiş -->
-                <rect x="300" y="254" width="110" height="56" rx="8" fill="var(--bg-elevated)" stroke="var(--border-strong)" stroke-width="1.4" stroke-dasharray="4 3"/>
-                <text x="355" y="286" text-anchor="middle" fill="var(--text-muted)" font-size="10.5" font-weight="700">Servis &amp; Kasa</text>
-              </svg>
-            </div>
-          </div>
-
-          <!-- ÜST KAT -->
-          <div class="panel-card">
-            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
-              <h4 style="font-size:0.95rem; font-weight:800;">Üst Kat — Salon &amp; Oturma Alanı</h4>
-              <span class="freq-badge weekly1">Kat 1</span>
-            </div>
-            <div class="floor-svg-wrap">
-              <svg viewBox="0 0 600 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Zeyn Coffee Üst Kat Krokisi">
-                <defs>
-                  <pattern id="bpGrid1" width="24" height="24" patternUnits="userSpaceOnUse">
-                    <path d="M 24 0 L 0 0 0 24" fill="none" stroke="var(--border)" stroke-width="0.6" opacity="0.55"/>
-                  </pattern>
-                </defs>
-                <rect x="0" y="0" width="600" height="360" fill="url(#bpGrid1)"/>
-
-                <!-- Outer Upper Floor Shell -->
-                <rect x="18" y="18" width="564" height="324" rx="14" fill="var(--bg-elevated)" stroke="var(--border-strong)" stroke-width="2.2"/>
-                <rect x="28" y="28" width="544" height="304" rx="10" fill="var(--amber-soft)" stroke="var(--amber)" stroke-width="1.5"/>
-
-                <text x="44" y="52" fill="var(--amber)" font-size="13" font-weight="800" font-family="Plus Jakarta Sans, sans-serif">3. ÜST KAT — OTURMA &amp; QR MASALAR</text>
-
-                <!-- Cam Cephe (Top & Left Windows) -->
-                <rect x="86" y="16" width="220" height="7" rx="3" fill="var(--brand)" opacity="0.7"/>
-                <rect x="344" y="16" width="180" height="7" rx="3" fill="var(--brand)" opacity="0.7"/>
-                <text x="466" y="42" text-anchor="middle" fill="var(--text-muted)" font-size="9.5" font-weight="700">Cam Cephe</text>
-
-                <!-- Pencere Kenarı Uzun Masa -->
-                <rect x="46" y="72" width="190" height="48" rx="9" fill="var(--bg-elevated)" stroke="var(--amber)" stroke-width="1.6"/>
-                <text x="141" y="100" text-anchor="middle" fill="var(--text)" font-size="11" font-weight="700">Cam Kenarı Çalışma Masası</text>
-
-                <!-- Lounge / Koltuk Köşesi -->
-                <rect x="46" y="148" width="176" height="156" rx="12" fill="var(--bg-elevated)" stroke="var(--border-strong)" stroke-width="1.6"/>
-                <rect x="62" y="166" width="144" height="32" rx="7" fill="var(--bg-subtle)" stroke="var(--border-strong)" stroke-width="1.2"/>
-                <circle cx="134" cy="232" r="22" fill="var(--amber-soft)" stroke="var(--amber)" stroke-width="1.4"/>
-                <text x="134" y="236" text-anchor="middle" fill="var(--text)" font-size="9.5" font-weight="700">QR</text>
-                <text x="134" y="286" text-anchor="middle" fill="var(--text-muted)" font-size="10.5" font-weight="700">Koltuk &amp; Lounge</text>
-
-                <!-- Orta Masalar (QR Standlı) -->
-                <g fill="var(--bg-elevated)" stroke="var(--amber)" stroke-width="1.6">
-                  <rect x="260" y="74" width="84" height="58" rx="9"/>
-                  <rect x="366" y="74" width="84" height="58" rx="9"/>
-                  <rect x="472" y="74" width="82" height="58" rx="9"/>
-                  <rect x="260" y="156" width="84" height="58" rx="9"/>
-                  <rect x="366" y="156" width="84" height="58" rx="9"/>
-                </g>
-                <g fill="var(--text)" font-size="10.5" font-weight="700" text-anchor="middle">
-                  <text x="302" y="107">Üst 1 · QR</text>
-                  <text x="408" y="107">Üst 2 · QR</text>
-                  <text x="513" y="107">Üst 3 · QR</text>
-                  <text x="302" y="189">Üst 4 · QR</text>
-                  <text x="408" y="189">Üst 5 · QR</text>
-                </g>
-
-                <!-- Galeri Korkuluk & Depo / Servis Köşesi -->
-                <rect x="260" y="238" width="144" height="68" rx="9" fill="var(--bg-elevated)" stroke="var(--border-strong)" stroke-width="1.4" stroke-dasharray="5 4"/>
-                <text x="332" y="276" text-anchor="middle" fill="var(--text-muted)" font-size="10.5" font-weight="700">Korkuluk / Galeri</text>
-
-                <!-- Merdiven Sahanlığı -->
-                <g transform="translate(432, 234)">
-                  <rect x="0" y="0" width="124" height="78" rx="8" fill="var(--bg-elevated)" stroke="var(--amber)" stroke-width="1.8"/>
-                  <line x1="18" y1="0" x2="18" y2="78" stroke="var(--border-strong)" stroke-width="1.2"/>
-                  <line x1="36" y1="0" x2="36" y2="78" stroke="var(--border-strong)" stroke-width="1.2"/>
-                  <line x1="54" y1="0" x2="54" y2="78" stroke="var(--border-strong)" stroke-width="1.2"/>
-                  <line x1="72" y1="0" x2="72" y2="78" stroke="var(--border-strong)" stroke-width="1.2"/>
-                  <line x1="90" y1="0" x2="90" y2="78" stroke="var(--border-strong)" stroke-width="1.2"/>
-                  <path d="M 104 39 H 16 M 26 31 L 16 39 L 26 47" fill="none" stroke="var(--amber)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                  <text x="62" y="68" text-anchor="middle" fill="var(--amber)" font-size="9.5" font-weight="800">Merdiven İniş</text>
-                </g>
-              </svg>
-            </div>
-          </div>
         </div>
       </section>
 
@@ -701,7 +594,7 @@
       </section>
     </main>
 
-    <!-- Mobile Bottom Dock (Crisp SVG Icons — 5 tabs) -->
+    <!-- Mobile Bottom Dock (Crisp SVG Icons — 4 tabs) -->
     <nav class="mobile-dock" aria-label="Mobil menü">
       <button class="dock-btn active" data-nav="tasks">
         <svg class="ic ic-lg" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M9 12l2 2 4-4"/></svg>
@@ -711,14 +604,10 @@
         <svg class="ic ic-lg" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
         <span>Takvim</span>
       </button>
-      <button class="dock-btn" data-nav="map">
-        <svg class="ic ic-lg" viewBox="0 0 24 24"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
-        <span>Kroki</span>
-      </button>
       <button class="dock-btn" data-nav="chat">
         <svg class="ic ic-lg" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
         <span>Sohbet</span>
-        <span id="dock-chat-badge" class="badge-count hidden" style="position:absolute; top:3px; right:10%;">0</span>
+        <span id="dock-chat-badge" class="badge-count hidden" style="position:absolute; top:3px; right:16%;">0</span>
       </button>
       <button class="dock-btn" data-nav="team">
         <svg class="ic ic-lg" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
