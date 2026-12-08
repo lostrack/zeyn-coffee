@@ -1,4 +1,4 @@
-const CACHE_NAME = 'zeyn-coffee-v8';
+const CACHE_NAME = 'zeyn-coffee-v9';
 const ASSETS = [
   './',
   './index.html',

@@ -511,6 +511,7 @@
           appState.settings = map;
           renderPinnedBanner();
           renderShiftSchedule();
+          renderWhatsAppCard();
           if (payload.new?.key === 'pinned_notice' && payload.new?.updated_by !== appState.currentUser?.name) {
             playTone('msg');
             const list = getPinnedItems();
@@ -1039,6 +1040,7 @@
     renderPinnedBanner();
     showToast('Duyuru Sabitlendi', 'Tüm çalışanların panelinde görünüyor.', 'success');
     triggerBackgroundPush('Zeyn Coffee · Sabit Duyuru', clean);
+    triggerWhatsApp('pinned', `Zeyn Coffee · Sabit Duyuru (${appState.currentUser.name}): ${clean}`);
   }
 
   async function deletePinnedNotice(id) {
@@ -1460,6 +1462,10 @@
       } else {
         persistLocalData();
       }
+      const total = appState.tasks.length;
+      const doneCount = appState.tasks.filter(t => !!getCompletion(t)).length;
+      const catName = CATEGORIES[task.category]?.name || '';
+      triggerWhatsApp('task_done', `Zeyn Coffee · ${appState.currentUser.name} tamamladı: ${task.title}${catName ? ' (' + catName + ')' : ''} — Bugün: ${doneCount}/${total}`);
     }
     renderHero();
     renderTasks();
@@ -1497,6 +1503,7 @@
     if (urgent) {
       await sendChatMessage(`Acil Görev: "${taskObj.title}" — ${taskObj.description}`);
     }
+    triggerWhatsApp('task_added', `Zeyn Coffee · ${appState.currentUser.name} yeni görev ekledi: ${taskObj.title}`);
     showToast('Görev Eklendi', taskObj.title, 'success');
     renderAll();
   }
@@ -2039,6 +2046,111 @@
     document.getElementById('edit-user-name').focus();
   }
 
+  // ============================================================
+  // WHATSAPP CALLMEBOT AUTO-NOTIFICATIONS (Admin Managed)
+  // ============================================================
+  function getWhatsAppConfig() {
+    const raw = appState.settings.whatsapp_config;
+    if (raw && typeof raw === 'object') {
+      return {
+        enabled: !!raw.enabled,
+        onTaskDone: raw.onTaskDone !== false,
+        onTaskAdded: !!raw.onTaskAdded,
+        onPinned: !!raw.onPinned,
+        recipients: Array.isArray(raw.recipients) ? raw.recipients : []
+      };
+    }
+    return { enabled: false, onTaskDone: true, onTaskAdded: false, onPinned: false, recipients: [] };
+  }
+
+  async function triggerWhatsApp(eventType, text) {
+    if (appState.mode !== 'cloud' || !supabase) return;
+    const cfg = getWhatsAppConfig();
+    if (!cfg.enabled || !cfg.recipients.length) return;
+    if (eventType === 'task_done' && !cfg.onTaskDone) return;
+    if (eventType === 'task_added' && !cfg.onTaskAdded) return;
+    if (eventType === 'pinned' && !cfg.onPinned) return;
+    try {
+      await supabase.functions.invoke('send-whatsapp', {
+        body: { text, eventType }
+      });
+    } catch {}
+  }
+
+  function renderWhatsAppCard() {
+    const card = document.getElementById('admin-whatsapp-card');
+    if (!card) return;
+    const isAdmin = !!appState.currentUser?.is_admin;
+    card.classList.toggle('hidden', !isAdmin);
+    if (!isAdmin) return;
+
+    const cfg = getWhatsAppConfig();
+    const pill = document.getElementById('wa-status-pill');
+    if (cfg.enabled && cfg.recipients.length > 0) {
+      pill.textContent = `Aktif · ${cfg.recipients.length} kişi`;
+      pill.className = 'freq-badge daily';
+    } else {
+      pill.textContent = cfg.recipients.length ? 'Duraklatıldı' : 'Kapalı';
+      pill.className = 'freq-badge';
+    }
+
+    document.getElementById('wa-enabled-in').checked = cfg.enabled;
+    document.getElementById('wa-on-done-in').checked = cfg.onTaskDone;
+    document.getElementById('wa-on-added-in').checked = cfg.onTaskAdded;
+    document.getElementById('wa-on-pinned-in').checked = cfg.onPinned;
+
+    const listEl = document.getElementById('wa-recipients-list');
+    if (!cfg.recipients.length) {
+      listEl.innerHTML = `<p style="font-size:0.76rem; color:var(--text-soft);">Henüz kayıtlı WhatsApp numarası yok. Aşağıdan CallMeBot API anahtarıyla ekleyebilirsiniz.</p>`;
+    } else {
+      listEl.innerHTML = cfg.recipients.map((r, idx) => `
+        <div class="user-row" style="padding:9px 11px;">
+          <div style="min-width:0;">
+            <div style="font-size:0.83rem; font-weight:800;">${escapeHtml(r.name || 'Alıcı')}</div>
+            <div class="tabular" style="font-size:0.73rem; color:var(--text-muted);">+${escapeHtml(r.phone)} &middot; Key: ••••${escapeHtml(String(r.apikey).slice(-2))}</div>
+          </div>
+          <div style="display:flex; gap:5px; flex-shrink:0;">
+            <button type="button" class="btn-secondary" style="padding:5px 9px; font-size:0.74rem;" data-wa-test="${idx}">Test</button>
+            <button type="button" class="btn-danger-soft" style="padding:5px 9px; font-size:0.74rem;" data-wa-del="${idx}">Sil</button>
+          </div>
+        </div>
+      `).join('');
+
+      listEl.querySelectorAll('[data-wa-test]').forEach(btn => {
+        btn.onclick = async () => {
+          const r = cfg.recipients[Number(btn.dataset.waTest)];
+          if (!r) return;
+          if (appState.mode !== 'cloud' || !supabase) {
+            showToast('Bulut Gerekli', 'WhatsApp gönderimi için Bulut Canlı bağlantısı gerekir.', 'danger');
+            return;
+          }
+          showToast('Gönderiliyor', `+${r.phone} numarasına WhatsApp testi gönderiliyor...`);
+          const { data, error } = await supabase.functions.invoke('send-whatsapp', {
+            body: {
+              text: `Zeyn Coffee · WhatsApp otomatik bildirim bağlantısı aktif (${r.name || 'Ekip'})`,
+              testRecipient: r
+            }
+          });
+          if (!error && data?.sent > 0) {
+            showToast('WhatsApp Gönderildi', `${r.name || r.phone} numarasına test mesajı ulaştı.`, 'success');
+          } else {
+            showToast('Gönderilemedi', data?.errors?.[0] || error?.message || 'Telefon numarası veya CallMeBot API Key hatalı olabilir.', 'danger');
+          }
+        };
+      });
+
+      listEl.querySelectorAll('[data-wa-del]').forEach(btn => {
+        btn.onclick = async () => {
+          const next = cloneData(getWhatsAppConfig());
+          next.recipients.splice(Number(btn.dataset.waDel), 1);
+          await saveSetting('whatsapp_config', next);
+          renderWhatsAppCard();
+          showToast('Numara Kaldırıldı', 'WhatsApp listesinden çıkarıldı.');
+        };
+      });
+    }
+  }
+
   function renderTeam() {
     const isAdmin = !!appState.currentUser?.is_admin;
     document.getElementById('team-subtitle').textContent = isAdmin
@@ -2049,6 +2161,7 @@
     document.getElementById('admin-cloud-card').classList.toggle('hidden', !isAdmin);
     document.getElementById('admin-ops-card').classList.toggle('hidden', !isAdmin);
     document.getElementById('non-admin-notice').classList.toggle('hidden', isAdmin);
+    renderWhatsAppCard();
 
     // Populate self profile & PIN settings card (available to everyone!)
     if (appState.currentUser) {
@@ -2320,6 +2433,63 @@
       appState.calMonth = now.getMonth();
       appState.selectedDate = now;
       renderCalendar();
+    };
+
+    ['wa-enabled-in', 'wa-on-done-in', 'wa-on-added-in', 'wa-on-pinned-in'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.onchange = async () => {
+          const next = cloneData(getWhatsAppConfig());
+          next.enabled = document.getElementById('wa-enabled-in').checked;
+          next.onTaskDone = document.getElementById('wa-on-done-in').checked;
+          next.onTaskAdded = document.getElementById('wa-on-added-in').checked;
+          next.onPinned = document.getElementById('wa-on-pinned-in').checked;
+          await saveSetting('whatsapp_config', next);
+          renderWhatsAppCard();
+        };
+      }
+    });
+
+    document.getElementById('form-wa-add').onsubmit = async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('wa-name-in').value.trim();
+      const phone = document.getElementById('wa-phone-in').value.replace(/[^0-9]/g, '');
+      const apikey = document.getElementById('wa-key-in').value.trim();
+      if (phone.length < 10 || !apikey) {
+        showToast('Eksik Bilgi', 'Telefonu 905xxxxxxxxx formatında ve API Key alanını eksiksiz girin.', 'danger');
+        return;
+      }
+      const next = cloneData(getWhatsAppConfig());
+      next.recipients = next.recipients.filter(r => r.phone !== phone);
+      next.recipients.push({ name: name || 'Alıcı', phone, apikey });
+      next.enabled = true;
+      await saveSetting('whatsapp_config', next);
+      e.target.reset();
+      renderWhatsAppCard();
+      showToast('WhatsApp Eklendi', `${name || phone} listeye eklendi. "Test" ile hemen deneyebilirsiniz.`, 'success');
+    };
+
+    document.getElementById('btn-wa-summary').onclick = async () => {
+      const cfg = getWhatsAppConfig();
+      if (!cfg.recipients.length) {
+        showToast('Numara Yok', 'Önce en az bir WhatsApp numarası ve CallMeBot API Key ekleyin.', 'danger');
+        return;
+      }
+      const total = appState.tasks.length;
+      const doneList = appState.tasks.filter(t => !!getCompletion(t));
+      const pendingList = appState.tasks.filter(t => !getCompletion(t));
+      const dateStr = new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' });
+      const pendingPreview = pendingList.slice(0, 6).map(t => `- ${t.title}`).join('\n');
+      const text = `Zeyn Coffee · ${dateStr} Özeti\nTamamlanan: ${doneList.length}/${total}\nKalan: ${pendingList.length}${pendingPreview ? '\nKalanlardan bazıları:\n' + pendingPreview : '\nTüm görevler tamamlandı!'}`;
+      showToast('Özet Gönderiliyor', 'WhatsApp numaralarına günün özeti iletiliyor...');
+      const { data, error } = await supabase.functions.invoke('send-whatsapp', {
+        body: { text, eventType: 'summary' }
+      });
+      if (!error && data?.sent > 0) {
+        showToast('Özet Gönderildi', `${data.sent} WhatsApp numarasına günün özeti gönderildi.`, 'success');
+      } else {
+        showToast('Gönderilemedi', data?.errors?.[0] || error?.message || 'WhatsApp ayarlarını kontrol edin.', 'danger');
+      }
     };
 
     document.getElementById('cloud-config-form').onsubmit = async (e) => {
