@@ -1742,8 +1742,8 @@ svg.ic-lg { width: 19px; height: 19px; }
   background: var(--bg-elevated);
   border-top: 1px solid var(--border);
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  padding: 7px 8px calc(7px + env(safe-area-inset-bottom));
+  grid-template-columns: repeat(5, 1fr);
+  padding: 7px 6px calc(7px + env(safe-area-inset-bottom));
 }
 
 .dock-btn {
@@ -1751,9 +1751,9 @@ svg.ic-lg { width: 19px; height: 19px; }
   flex-direction: column;
   align-items: center;
   gap: 3px;
-  padding: 6px 4px;
+  padding: 6px 2px;
   border-radius: 11px;
-  font-size: 0.69rem;
+  font-size: 0.66rem;
   font-weight: 700;
   color: var(--text-muted);
   position: relative;
@@ -1865,6 +1865,256 @@ svg.ic-lg { width: 19px; height: 19px; }
   border-radius: 12px;
   background: var(--bg);
   border: 1px solid var(--border);
+}
+
+/* ============================================================
+   KOLI BAZLI GÜNCEL STOK TAKİBİ (Inventory)
+   ============================================================ */
+.stock-summary-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.stock-summary-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.stock-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.stock-kpi {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 11px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.stock-kpi-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.stock-kpi-val {
+  font-size: 1.32rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.stock-kpi-sub {
+  font-size: 0.71rem;
+  color: var(--text-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stock-alert-strip {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  border-radius: 14px;
+  background: var(--danger-soft);
+  border: 1px solid var(--danger);
+  color: var(--danger);
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.stock-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+@media (min-width: 720px) {
+  .stock-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .stock-kpis {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.stock-card {
+  background: var(--bg-elevated);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 15px 16px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.stock-card.is-low {
+  border-color: var(--amber);
+  box-shadow: 0 0 0 2px var(--amber-soft);
+}
+
+.stock-card.is-empty {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 2px var(--danger-soft);
+}
+
+.stock-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.stock-card-name {
+  font-size: 0.96rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.stock-sub-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 4px;
+  padding: 3px 8px;
+  border-radius: 99px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.stock-meter-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border-radius: 13px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+
+.stock-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.stock-step-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
+}
+
+.stock-step-btn:hover {
+  border-color: var(--brand);
+  color: var(--brand);
+  background: var(--brand-soft);
+}
+
+.stock-step-btn:active {
+  transform: scale(0.92);
+}
+
+.stock-step-btn:disabled {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.stock-qty-display {
+  min-width: 64px;
+  text-align: center;
+}
+
+.stock-qty-num {
+  font-size: 1.32rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.stock-qty-unit {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.stock-total-box {
+  text-align: right;
+  min-width: 0;
+}
+
+.stock-total-val {
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: var(--brand);
+  line-height: 1.2;
+}
+
+.stock-card.is-low .stock-total-val { color: var(--amber); }
+.stock-card.is-empty .stock-total-val { color: var(--danger); }
+
+.stock-total-formula {
+  font-size: 0.71rem;
+  color: var(--text-soft);
+}
+
+.stock-bar {
+  width: 100%;
+  height: 6px;
+  border-radius: 99px;
+  background: var(--bg-subtle);
+  overflow: hidden;
+}
+
+.stock-bar-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: var(--sage);
+  transition: width 0.28s ease, background-color 0.25s ease;
+}
+
+.stock-card.is-low .stock-bar-fill { background: var(--amber); }
+.stock-card.is-empty .stock-bar-fill { background: var(--danger); }
+
+.stock-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.72rem;
+  color: var(--text-soft);
 }
 
 .dock-btn:active { transform: scale(0.94); }

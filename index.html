@@ -205,6 +205,11 @@
             <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M9 12l2 2 4-4"/></svg>
             <span>Görevler</span>
           </button>
+          <button class="nav-item" data-nav="stock">
+            <svg class="ic" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+            <span>Stok</span>
+            <span id="nav-stock-badge" class="badge-count hidden">0</span>
+          </button>
           <button class="nav-item" data-nav="calendar">
             <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
             <span>Takvim</span>
@@ -325,6 +330,51 @@
             </button>
           </form>
         </aside>
+      </section>
+
+      <!-- =====================================================
+           VIEW 1B: KOLI BAZLI GÜNCEL STOK TAKİBİ
+           ===================================================== -->
+      <section id="view-stock" class="hidden">
+        <div class="stock-summary-card panel-card">
+          <div class="stock-summary-head">
+            <div>
+              <h3 style="font-family:var(--font-display); font-size:1.18rem; font-weight:700;">Koli Bazlı Güncel Stok</h3>
+              <p style="font-size:0.78rem; color:var(--text-muted); margin-top:2px;">Stok 1 koliye düştüğünde Telegram botu otomatik uyarı gönderir</p>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:8px;">
+              <button type="button" id="btn-stock-tg-report" class="btn-secondary hidden">
+                <svg class="ic ic-sm" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                <span>Stok Raporu Gönder</span>
+              </button>
+              <button type="button" id="btn-add-stock" class="btn-primary hidden">
+                <svg class="ic ic-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                <span>Ürün Ekle</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="stock-kpis">
+            <div class="stock-kpi">
+              <span class="stock-kpi-label">Toplam Koli</span>
+              <span id="stock-kpi-cases" class="stock-kpi-val tabular">0</span>
+              <span id="stock-kpi-products" class="stock-kpi-sub">0 ürün takip ediliyor</span>
+            </div>
+            <div class="stock-kpi">
+              <span class="stock-kpi-label">Toplam Adet / Birim</span>
+              <span id="stock-kpi-units" class="stock-kpi-val tabular" style="color:var(--brand);">0</span>
+              <span class="stock-kpi-sub">Tüm kolilerin toplam içeriği</span>
+            </div>
+            <div class="stock-kpi">
+              <span class="stock-kpi-label">Kritik Stok (≤ 1 Koli)</span>
+              <span id="stock-kpi-low" class="stock-kpi-val tabular" style="color:var(--sage);">Tamam</span>
+              <span id="stock-kpi-low-sub" class="stock-kpi-sub">Sipariş alarmı hazır</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="stock-alert-strip" class="stock-alert-strip hidden"></div>
+        <div id="stock-grid" class="stock-grid"></div>
       </section>
 
       <!-- =====================================================
@@ -500,6 +550,10 @@
                 <span>Her gün saat 15:00'te otomatik günlük rapor gönder</span>
               </label>
               <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                <input id="tg-on-stock-low-in" type="checkbox" style="width:16px; height:16px; accent-color:var(--danger);" />
+                <span>Stok 1 koliye düştüğünde otomatik uyarı gönder</span>
+              </label>
+              <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
                 <input id="tg-on-done-in" type="checkbox" style="width:16px; height:16px; accent-color:var(--brand);" />
                 <span>Görev tamamlandığında mesaj gönder</span>
               </label>
@@ -606,11 +660,16 @@
       </section>
     </main>
 
-    <!-- Mobile Bottom Dock (Crisp SVG Icons — 4 tabs) -->
+    <!-- Mobile Bottom Dock (Crisp SVG Icons — 5 tabs) -->
     <nav class="mobile-dock" aria-label="Mobil menü">
       <button class="dock-btn active" data-nav="tasks">
         <svg class="ic ic-lg" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M9 12l2 2 4-4"/></svg>
         <span>Görevler</span>
+      </button>
+      <button class="dock-btn" data-nav="stock">
+        <svg class="ic ic-lg" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+        <span>Stok</span>
+        <span id="dock-stock-badge" class="badge-count hidden" style="position:absolute; top:3px; right:10%;">0</span>
       </button>
       <button class="dock-btn" data-nav="calendar">
         <svg class="ic ic-lg" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
@@ -619,7 +678,7 @@
       <button class="dock-btn" data-nav="chat">
         <svg class="ic ic-lg" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
         <span>Sohbet</span>
-        <span id="dock-chat-badge" class="badge-count hidden" style="position:absolute; top:3px; right:16%;">0</span>
+        <span id="dock-chat-badge" class="badge-count hidden" style="position:absolute; top:3px; right:10%;">0</span>
       </button>
       <button class="dock-btn" data-nav="team">
         <svg class="ic ic-lg" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
@@ -708,6 +767,61 @@
           <option value="kitchen">Mutfak</option>
         </select>
         <button type="submit" class="btn-primary">Ekle</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL: ADD / EDIT STOCK ITEM (Admin only)
+       ========================================================= -->
+  <div id="modal-stock" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;">
+        <h3 id="modal-stock-title" style="font-family:var(--font-display); font-size:1.12rem; font-weight:700;">Stok Ürünü Ekle</h3>
+        <button type="button" class="icon-btn" data-close-modal="modal-stock" aria-label="Kapat">
+          <svg class="ic" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <form id="form-stock-item">
+        <input id="stock-edit-id" type="hidden" />
+        <div class="form-group">
+          <label class="form-label" for="stock-name-in">Ürün Adı *</label>
+          <input id="stock-name-in" class="form-control" required placeholder="Örn. Su Kolisi, Süt Kolisi, Hammer Espresso..." />
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label" for="stock-case-label-in">Ambalaj Adı</label>
+            <input id="stock-case-label-in" class="form-control" value="Koli" placeholder="Koli, Paket, Kasa..." />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="stock-qty-in">Güncel Koli Sayısı *</label>
+            <input id="stock-qty-in" class="form-control" type="number" min="0" step="1" required value="3" />
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label" for="stock-upc-in">1 Kolideki Miktar *</label>
+            <input id="stock-upc-in" class="form-control" type="number" min="1" step="1" required value="24" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="stock-unit-in">İçerik Birimi *</label>
+            <select id="stock-unit-in" class="form-control">
+              <option value="adet">adet</option>
+              <option value="şişe">şişe</option>
+              <option value="litre">litre</option>
+              <option value="kg">kg</option>
+              <option value="paket">paket</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="stock-threshold-in">Kritik Uyarı Eşiği (bu sayı ve altında Telegram botu uyarır)</label>
+          <input id="stock-threshold-in" class="form-control" type="number" min="0" step="1" required value="1" />
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button type="button" class="btn-secondary" data-close-modal="modal-stock">Vazgeç</button>
+          <button type="submit" id="btn-submit-stock" class="btn-primary">Stok Kaydet</button>
+        </div>
       </form>
     </div>
   </div>

@@ -82,6 +82,10 @@
     edit: `<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`,
     sliders: `<svg class="ic ic-sm" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>`,
     swap: `<svg class="ic ic-sm" viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>`,
+    box: `<svg class="ic" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>`,
+    minus: `<svg class="ic ic-sm" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></svg>`,
+    plus: `<svg class="ic ic-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`,
+    alertTri: `<svg class="ic" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
     x: `<svg class="ic ic-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`
   };
 
@@ -227,6 +231,16 @@
 
   const DEFAULT_MESSAGES = [
     { id: 'm1', sender_name: 'Zeyn Admin', sender_role: 'Kafe Yöneticisi', content: 'Zeyn Coffee operasyon paneli aktif. Vardiya çizelgesi ve günlük görevleri buradan canlı takip edebilirsiniz.', created_at: new Date(Date.now() - 3600000).toISOString() }
+  ];
+
+  const DEFAULT_INVENTORY = [
+    { id: 'inv-1', name: 'Su Kolisi', case_label: 'Koli', units_per_case: 24, unit_label: 'adet', quantity: 3, low_threshold: 1, sort_order: 1, updated_by: 'Zeyn Admin', updated_at: new Date().toISOString() },
+    { id: 'inv-2', name: 'Süt Kolisi', case_label: 'Koli', units_per_case: 12, unit_label: 'litre', quantity: 3, low_threshold: 1, sort_order: 2, updated_by: 'Zeyn Admin', updated_at: new Date().toISOString() },
+    { id: 'inv-3', name: 'Maden Suyu Kolisi', case_label: 'Koli', units_per_case: 24, unit_label: 'şişe', quantity: 3, low_threshold: 1, sort_order: 3, updated_by: 'Zeyn Admin', updated_at: new Date().toISOString() },
+    { id: 'inv-4', name: 'Hammer Espresso Çekirdeği', case_label: 'Koli', units_per_case: 6, unit_label: 'kg', quantity: 2, low_threshold: 1, sort_order: 4, updated_by: 'Zeyn Admin', updated_at: new Date().toISOString() },
+    { id: 'inv-5', name: 'Filter Blend Çekirdeği', case_label: 'Koli', units_per_case: 6, unit_label: 'kg', quantity: 2, low_threshold: 1, sort_order: 5, updated_by: 'Zeyn Admin', updated_at: new Date().toISOString() },
+    { id: 'inv-6', name: 'Ekmek', case_label: 'Koli', units_per_case: 20, unit_label: 'adet', quantity: 2, low_threshold: 1, sort_order: 6, updated_by: 'Zeyn Admin', updated_at: new Date().toISOString() },
+    { id: 'inv-7', name: 'Sucuk', case_label: 'Koli', units_per_case: 10, unit_label: 'paket', quantity: 2, low_threshold: 1, sort_order: 7, updated_by: 'Zeyn Admin', updated_at: new Date().toISOString() }
   ];
 
   // Default 2-week rotating 4.5 / 2.5 days shift standard
@@ -393,7 +407,8 @@
     tasks: [],
     completions: [],
     messages: [],
-    settings: {}, // key -> value (pinned_notice, shift_standard, shift_override_YYYY-MM-DD)
+    inventory: [],
+    settings: {}, // key -> value (pinned_notice, shift_standard, shift_override_YYYY-MM-DD, task_categories, telegram_config)
     currentUser: null,
     activeView: 'tasks',
     filter: 'all',
@@ -431,6 +446,7 @@
         appState.tasks = parsed.tasks || cloneData(DEFAULT_TASKS);
         appState.completions = parsed.completions || [];
         appState.messages = parsed.messages || cloneData(DEFAULT_MESSAGES);
+        appState.inventory = parsed.inventory?.length ? parsed.inventory : cloneData(DEFAULT_INVENTORY);
         appState.settings = parsed.settings || {};
         if (!appState.settings.shift_standard) {
           appState.settings.shift_standard = createDefaultShiftStandard();
@@ -442,6 +458,7 @@
     appState.tasks = cloneData(DEFAULT_TASKS);
     appState.completions = [];
     appState.messages = cloneData(DEFAULT_MESSAGES);
+    appState.inventory = cloneData(DEFAULT_INVENTORY);
     appState.settings = {
       shift_standard: createDefaultShiftStandard()
     };
@@ -454,6 +471,7 @@
       tasks: appState.tasks,
       completions: appState.completions,
       messages: appState.messages,
+      inventory: appState.inventory,
       settings: appState.settings
     }));
     if (broadcast && bc) {
@@ -508,18 +526,20 @@
   }
 
   async function fetchCloudData() {
-    const [staffRes, tasksRes, compRes, msgRes, setRes] = await Promise.all([
+    const [staffRes, tasksRes, compRes, msgRes, setRes, invRes] = await Promise.all([
       supabase.from('zeyn_staff').select('*').order('created_at', { ascending: true }),
       supabase.from('zeyn_tasks').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: true }),
       supabase.from('zeyn_completions').select('*'),
       supabase.from('zeyn_messages').select('*').order('created_at', { ascending: true }).limit(150),
-      supabase.from('zeyn_settings').select('*')
+      supabase.from('zeyn_settings').select('*'),
+      supabase.from('zeyn_inventory').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: true })
     ]);
     if (staffRes.error) throw staffRes.error;
     appState.staff = staffRes.data || [];
     appState.tasks = tasksRes.data || [];
     appState.completions = compRes.data || [];
     appState.messages = msgRes.data || [];
+    appState.inventory = (!invRes.error && Array.isArray(invRes.data)) ? invRes.data : cloneData(DEFAULT_INVENTORY);
 
     const map = {};
     if (!setRes.error && Array.isArray(setRes.data)) {
@@ -579,6 +599,10 @@
           renderLoginStaff();
           renderShiftSchedule();
         }
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'zeyn_inventory' }, async () => {
+        const { data } = await supabase.from('zeyn_inventory').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: true });
+        if (data) { appState.inventory = data; renderStock(); }
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'zeyn_settings' }, async (payload) => {
         const { data } = await supabase.from('zeyn_settings').select('*');
@@ -2473,6 +2497,315 @@
   }
 
   // ============================================================
+  // KOLI BAZLI GÜNCEL STOK TAKİBİ (Inventory + Auto Low-Stock Alert)
+  // ============================================================
+  function fireLowStockBotAlert(item, prevQty) {
+    const qty = Number(item.quantity || 0);
+    const threshold = Number(item.low_threshold ?? 1);
+    if (qty > threshold || qty >= prevQty) return;
+
+    const upc = Number(item.units_per_case || 1);
+    const totalUnits = qty * upc;
+    const cLbl = item.case_label || 'Koli';
+    const uLbl = item.unit_label || 'adet';
+    const actor = appState.currentUser?.name || 'Ekip';
+
+    const title = qty === 0
+      ? `<b>STOK TÜKENDİ · ${escapeHtml(item.name)}</b>`
+      : `<b>KRİTİK STOK UYARISI · ${escapeHtml(item.name)}</b>`;
+
+    const detail = qty === 0
+      ? `Stokta <b>0 ${escapeHtml(cLbl)}</b> kaldı! Acil sipariş gerekiyor.`
+      : `Stokta sadece <b>${qty} ${escapeHtml(cLbl)}</b> kaldı!\nToplam kalan: <b>${totalUnits} ${escapeHtml(uLbl)}</b> <i>(1 ${escapeHtml(cLbl)} = ${upc} ${escapeHtml(uLbl)})</i>`;
+
+    triggerTelegram('stock_low', `${title}\n${detail}\nGüncelleyen: ${escapeHtml(actor)}`, true);
+    showToast(
+      qty === 0 ? 'Stok Tükendi' : 'Kritik Stok Uyarısı',
+      `${item.name}: ${qty} ${cLbl} kaldı (Toplam ${totalUnits} ${uLbl}).`,
+      'danger'
+    );
+  }
+
+  async function adjustStock(itemId, delta) {
+    if (!appState.currentUser) return;
+    const item = appState.inventory.find(i => i.id === itemId);
+    if (!item) return;
+    const prevQty = Number(item.quantity || 0);
+    const nextQty = Math.max(0, prevQty + delta);
+    if (nextQty === prevQty) return;
+
+    item.quantity = nextQty;
+    item.updated_by = appState.currentUser.name;
+    item.updated_at = new Date().toISOString();
+    playTone('check');
+    renderStock();
+
+    if (appState.mode === 'cloud' && supabase) {
+      const { error } = await supabase
+        .from('zeyn_inventory')
+        .update({ quantity: nextQty, updated_by: item.updated_by, updated_at: item.updated_at })
+        .eq('id', itemId);
+      if (error) {
+        showToast('Stok Güncellenemedi', error.message, 'danger');
+      }
+    } else {
+      persistLocalData();
+    }
+
+    fireLowStockBotAlert(item, prevQty);
+  }
+
+  async function saveStockItem({ id, name, case_label, units_per_case, unit_label, quantity, low_threshold }) {
+    if (!appState.currentUser?.is_admin) {
+      showToast('Yetki Gerekli', 'Stok ürünü ekleme/düzenleme yalnızca Kafe Adminine açıktır.', 'danger');
+      return;
+    }
+    const cleanName = name.trim();
+    if (!cleanName) return;
+    const cleanCase = (case_label || 'Koli').trim() || 'Koli';
+    const upc = Math.max(1, parseInt(units_per_case, 10) || 1);
+    const qty = Math.max(0, parseInt(quantity, 10) || 0);
+    const thresh = Math.max(0, parseInt(low_threshold, 10) ?? 1);
+    const uLbl = (unit_label || 'adet').trim() || 'adet';
+    const nowIso = new Date().toISOString();
+
+    if (id) {
+      const existing = appState.inventory.find(i => i.id === id);
+      if (!existing) return;
+      const prevQty = Number(existing.quantity || 0);
+      const patch = {
+        name: cleanName,
+        case_label: cleanCase,
+        units_per_case: upc,
+        unit_label: uLbl,
+        quantity: qty,
+        low_threshold: thresh,
+        updated_by: appState.currentUser.name,
+        updated_at: nowIso
+      };
+      Object.assign(existing, patch);
+      if (appState.mode === 'cloud' && supabase) {
+        const { error } = await supabase.from('zeyn_inventory').update(patch).eq('id', id);
+        if (error) { showToast('Güncellenemedi', error.message, 'danger'); return; }
+      } else {
+        persistLocalData();
+      }
+      renderStock();
+      showToast('Stok Güncellendi', cleanName, 'success');
+      fireLowStockBotAlert(existing, prevQty);
+      return;
+    }
+
+    const maxOrder = appState.inventory.reduce((mx, i) => Math.max(mx, Number(i.sort_order) || 0), 0);
+    const newItem = {
+      id: (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : 'inv-' + Date.now(),
+      name: cleanName,
+      case_label: cleanCase,
+      units_per_case: upc,
+      unit_label: uLbl,
+      quantity: qty,
+      low_threshold: thresh,
+      sort_order: maxOrder + 1,
+      updated_by: appState.currentUser.name,
+      updated_at: nowIso
+    };
+
+    if (appState.mode === 'cloud' && supabase) {
+      const { data, error } = await supabase.from('zeyn_inventory').insert({
+        name: newItem.name,
+        case_label: newItem.case_label,
+        units_per_case: newItem.units_per_case,
+        unit_label: newItem.unit_label,
+        quantity: newItem.quantity,
+        low_threshold: newItem.low_threshold,
+        sort_order: newItem.sort_order,
+        updated_by: newItem.updated_by,
+        updated_at: newItem.updated_at
+      }).select().single();
+      if (error) { showToast('Eklenemedi', error.message, 'danger'); return; }
+      if (data && !appState.inventory.some(i => i.id === data.id)) appState.inventory.push(data);
+    } else {
+      appState.inventory.push(newItem);
+      persistLocalData();
+    }
+    renderStock();
+    showToast('Stok Ürünü Eklendi', cleanName, 'success');
+  }
+
+  async function deleteStockItem(itemId) {
+    if (!appState.currentUser?.is_admin) return;
+    const idx = appState.inventory.findIndex(i => i.id === itemId);
+    if (idx === -1) return;
+    const removed = appState.inventory[idx];
+    appState.inventory.splice(idx, 1);
+    if (appState.mode === 'cloud' && supabase) {
+      await supabase.from('zeyn_inventory').delete().eq('id', itemId);
+    } else {
+      persistLocalData();
+    }
+    renderStock();
+    showToast('Ürün Silindi', `"${removed.name}" stok listesinden kaldırıldı.`, 'danger');
+  }
+
+  function openStockModal(editId = null) {
+    if (!appState.currentUser?.is_admin) return;
+    const existing = editId ? appState.inventory.find(i => i.id === editId) : null;
+    document.getElementById('modal-stock-title').textContent = existing ? 'Stok Ürününü Düzenle' : 'Yeni Stok Ürünü Ekle';
+    document.getElementById('btn-submit-stock').textContent = existing ? 'Değişiklikleri Kaydet' : 'Ürünü Kaydet';
+    document.getElementById('stock-edit-id').value = existing ? existing.id : '';
+    document.getElementById('stock-name-in').value = existing ? existing.name : '';
+    document.getElementById('stock-case-label-in').value = existing ? (existing.case_label || 'Koli') : 'Koli';
+    document.getElementById('stock-qty-in').value = existing ? Number(existing.quantity || 0) : 3;
+    document.getElementById('stock-upc-in').value = existing ? Number(existing.units_per_case || 1) : 24;
+    document.getElementById('stock-unit-in').value = existing ? (existing.unit_label || 'adet') : 'adet';
+    document.getElementById('stock-threshold-in').value = existing ? Number(existing.low_threshold ?? 1) : 1;
+    openModal('modal-stock');
+    document.getElementById('stock-name-in').focus();
+  }
+
+  function renderStock() {
+    const grid = document.getElementById('stock-grid');
+    if (!grid) return;
+    const isAdmin = !!appState.currentUser?.is_admin;
+    const items = [...(appState.inventory || [])].sort((a, b) => (Number(a.sort_order) || 999) - (Number(b.sort_order) || 999));
+
+    const addBtn = document.getElementById('btn-add-stock');
+    const repBtn = document.getElementById('btn-stock-tg-report');
+    if (addBtn) addBtn.classList.toggle('hidden', !isAdmin);
+    if (repBtn) repBtn.classList.toggle('hidden', !isAdmin);
+
+    const totalCases = items.reduce((s, it) => s + Number(it.quantity || 0), 0);
+    const totalUnits = items.reduce((s, it) => s + (Number(it.quantity || 0) * Number(it.units_per_case || 1)), 0);
+    const lowItems = items.filter(it => Number(it.quantity || 0) <= Number(it.low_threshold ?? 1));
+
+    const casesEl = document.getElementById('stock-kpi-cases');
+    const prodsEl = document.getElementById('stock-kpi-products');
+    const unitsEl = document.getElementById('stock-kpi-units');
+    const lowEl = document.getElementById('stock-kpi-low');
+    const lowSubEl = document.getElementById('stock-kpi-low-sub');
+
+    if (casesEl) casesEl.textContent = `${totalCases} Koli`;
+    if (prodsEl) prodsEl.textContent = `${items.length} ürün takip ediliyor`;
+    if (unitsEl) unitsEl.textContent = totalUnits.toLocaleString('tr-TR');
+    if (lowEl) {
+      lowEl.textContent = lowItems.length ? `${lowItems.length} Ürün` : 'Tamam';
+      lowEl.style.color = lowItems.length ? 'var(--danger)' : 'var(--sage)';
+    }
+    if (lowSubEl) {
+      lowSubEl.textContent = lowItems.length ? 'Sipariş verilmesi gerekiyor' : 'Tüm stoklar yeterli seviyede';
+    }
+
+    // Update nav & mobile dock critical stock badges
+    ['nav-stock-badge', 'dock-stock-badge'].forEach(id => {
+      const b = document.getElementById(id);
+      if (!b) return;
+      if (lowItems.length > 0) {
+        b.textContent = lowItems.length;
+        b.classList.remove('hidden');
+      } else {
+        b.classList.add('hidden');
+      }
+    });
+
+    // Critical alert banner
+    const alertEl = document.getElementById('stock-alert-strip');
+    if (alertEl) {
+      if (lowItems.length > 0) {
+        alertEl.classList.remove('hidden');
+        const listStr = lowItems.map(it => {
+          const qty = Number(it.quantity || 0);
+          const total = qty * Number(it.units_per_case || 1);
+          return `<strong>${escapeHtml(it.name)}</strong> (${qty} ${escapeHtml(it.case_label || 'Koli')} · ${total} ${escapeHtml(it.unit_label || 'adet')})`;
+        }).join(', ');
+        alertEl.innerHTML = `
+          <span style="flex-shrink:0; margin-top:1px;">${ICONS.alertTri}</span>
+          <div><strong>Kritik Stok (Sipariş Gerekli):</strong> ${listStr}</div>
+        `;
+      } else {
+        alertEl.classList.add('hidden');
+        alertEl.innerHTML = '';
+      }
+    }
+
+    if (!items.length) {
+      grid.innerHTML = `
+        <div class="panel-card" style="text-align:center; padding:34px 20px; grid-column:1/-1;">
+          <div style="color:var(--brand); margin-bottom:8px;">${ICONS.box}</div>
+          <p style="font-weight:800;">Henüz stok ürünü eklenmedi</p>
+        </div>
+      `;
+      return;
+    }
+
+    grid.innerHTML = items.map(it => {
+      const qty = Number(it.quantity || 0);
+      const upc = Number(it.units_per_case || 1);
+      const thresh = Number(it.low_threshold ?? 1);
+      const total = qty * upc;
+      const cLbl = it.case_label || 'Koli';
+      const uLbl = it.unit_label || 'adet';
+      const isEmpty = qty === 0;
+      const isLow = !isEmpty && qty <= thresh;
+      const statusCls = isEmpty ? 'bimonthly' : isLow ? 'weekly1' : 'daily';
+      const statusTxt = isEmpty ? 'Tükendi' : isLow ? `Kritik · ${qty} ${cLbl}` : 'Yeterli';
+      const fillPct = Math.min(100, Math.round((qty / Math.max(4, thresh + 3)) * 100));
+
+      return `
+        <div class="stock-card ${isEmpty ? 'is-empty' : isLow ? 'is-low' : ''}" data-stock-id="${it.id}">
+          <div class="stock-card-top">
+            <div style="min-width:0;">
+              <div class="stock-card-name">${escapeHtml(it.name)}</div>
+              <span class="stock-sub-pill tabular">1 ${escapeHtml(cLbl)} = ${upc} ${escapeHtml(uLbl)}</span>
+            </div>
+            <span class="freq-badge ${statusCls}" style="flex-shrink:0;">${escapeHtml(statusTxt)}</span>
+          </div>
+
+          <div class="stock-meter-box">
+            <div class="stock-stepper">
+              <button type="button" class="stock-step-btn" data-stock-dec="${it.id}" ${qty <= 0 ? 'disabled' : ''} aria-label="1 koli azalt">${ICONS.minus}</button>
+              <div class="stock-qty-display">
+                <div class="stock-qty-num tabular">${qty}</div>
+                <div class="stock-qty-unit">${escapeHtml(cLbl)}</div>
+              </div>
+              <button type="button" class="stock-step-btn" data-stock-inc="${it.id}" aria-label="1 koli artır">${ICONS.plus}</button>
+            </div>
+
+            <div class="stock-total-box">
+              <div class="stock-total-val tabular">Toplam: ${total.toLocaleString('tr-TR')} ${escapeHtml(uLbl)}</div>
+              <div class="stock-total-formula tabular">${qty} ${escapeHtml(cLbl.toLowerCase())} × ${upc} ${escapeHtml(uLbl)}</div>
+            </div>
+          </div>
+
+          <div class="stock-bar"><div class="stock-bar-fill" style="width:${fillPct}%"></div></div>
+
+          <div class="stock-card-foot">
+            <span>${escapeHtml(it.updated_by || 'Ekip')}${it.updated_at ? ' &middot; ' + fmtTime(it.updated_at) : ''}</span>
+            ${isAdmin ? `
+              <div style="display:flex; gap:4px;">
+                <button type="button" class="task-mini-btn" data-stock-edit="${it.id}" title="Ürünü ve koli içi adedi düzenle">${ICONS.edit}</button>
+                <button type="button" class="task-mini-btn del" data-stock-del="${it.id}" title="Ürünü sil">${ICONS.trash}</button>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    grid.querySelectorAll('[data-stock-dec]').forEach(btn => {
+      btn.onclick = () => adjustStock(btn.dataset.stockDec, -1);
+    });
+    grid.querySelectorAll('[data-stock-inc]').forEach(btn => {
+      btn.onclick = () => adjustStock(btn.dataset.stockInc, +1);
+    });
+    grid.querySelectorAll('[data-stock-edit]').forEach(btn => {
+      btn.onclick = () => openStockModal(btn.dataset.stockEdit);
+    });
+    grid.querySelectorAll('[data-stock-del]').forEach(btn => {
+      btn.onclick = () => deleteStockItem(btn.dataset.stockDel);
+    });
+  }
+
+  // ============================================================
   // TELEGRAM BOT AUTO-NOTIFICATIONS (Admin Managed)
   // ============================================================
   function getTelegramConfig() {
@@ -2482,19 +2815,21 @@
         enabled: !!raw.enabled,
         botToken: String(raw.botToken || '').trim(),
         autoReport15: raw.autoReport15 !== false,
+        onStockLow: raw.onStockLow !== false,
         onTaskDone: raw.onTaskDone !== false,
         onTaskAdded: !!raw.onTaskAdded,
         onPinned: !!raw.onPinned,
         chats: Array.isArray(raw.chats) ? raw.chats : []
       };
     }
-    return { enabled: false, botToken: '', autoReport15: true, onTaskDone: true, onTaskAdded: false, onPinned: false, chats: [] };
+    return { enabled: false, botToken: '', autoReport15: true, onStockLow: true, onTaskDone: true, onTaskAdded: false, onPinned: false, chats: [] };
   }
 
   async function triggerTelegram(eventType, text, html = false) {
     if (appState.mode !== 'cloud' || !supabase) return;
     const cfg = getTelegramConfig();
     if (!cfg.enabled || !cfg.botToken || !cfg.chats.length) return;
+    if (eventType === 'stock_low' && !cfg.onStockLow) return;
     if (eventType === 'task_done' && !cfg.onTaskDone) return;
     if (eventType === 'task_added' && !cfg.onTaskAdded) return;
     if (eventType === 'pinned' && !cfg.onPinned) return;
@@ -2528,6 +2863,8 @@
     document.getElementById('tg-enabled-in').checked = cfg.enabled;
     const auto15El = document.getElementById('tg-auto15-in');
     if (auto15El) auto15El.checked = cfg.autoReport15;
+    const stockLowEl = document.getElementById('tg-on-stock-low-in');
+    if (stockLowEl) stockLowEl.checked = cfg.onStockLow;
     document.getElementById('tg-on-done-in').checked = cfg.onTaskDone;
     document.getElementById('tg-on-added-in').checked = cfg.onTaskAdded;
     document.getElementById('tg-on-pinned-in').checked = cfg.onPinned;
@@ -2656,7 +2993,7 @@
     const bento = document.getElementById('dashboard-bento');
     if (bento) bento.classList.toggle('hidden', view !== 'tasks');
 
-    ['tasks', 'calendar', 'chat', 'team'].forEach(v => {
+    ['tasks', 'stock', 'calendar', 'chat', 'team'].forEach(v => {
       const el = document.getElementById('view-' + v);
       if (!el) return;
       el.classList.toggle('hidden', v !== view);
@@ -2667,6 +3004,7 @@
       btn.classList.toggle('active', btn.dataset.nav === view);
     });
 
+    if (view === 'stock') renderStock();
     if (view === 'chat') {
       appState.unreadChat = 0;
       renderChat();
@@ -2682,6 +3020,7 @@
     renderShiftSchedule();
     renderFilterPills();
     renderTasks();
+    renderStock();
     renderChat();
     renderTeam();
     if (appState.activeView === 'calendar') renderCalendar();
@@ -3078,7 +3417,7 @@
       renderCalendar();
     };
 
-    ['tg-enabled-in', 'tg-auto15-in', 'tg-on-done-in', 'tg-on-added-in', 'tg-on-pinned-in'].forEach(id => {
+    ['tg-enabled-in', 'tg-auto15-in', 'tg-on-stock-low-in', 'tg-on-done-in', 'tg-on-added-in', 'tg-on-pinned-in'].forEach(id => {
       const el = document.getElementById(id);
       if (el) {
         el.onchange = async () => {
@@ -3086,6 +3425,8 @@
           next.enabled = document.getElementById('tg-enabled-in').checked;
           const a15 = document.getElementById('tg-auto15-in');
           next.autoReport15 = a15 ? a15.checked : true;
+          const sLow = document.getElementById('tg-on-stock-low-in');
+          next.onStockLow = sLow ? sLow.checked : true;
           next.onTaskDone = document.getElementById('tg-on-done-in').checked;
           next.onTaskAdded = document.getElementById('tg-on-added-in').checked;
           next.onPinned = document.getElementById('tg-on-pinned-in').checked;
@@ -3094,6 +3435,49 @@
         };
       }
     });
+
+    const addStockBtn = document.getElementById('btn-add-stock');
+    if (addStockBtn) {
+      addStockBtn.onclick = () => openStockModal(null);
+    }
+
+    const stockForm = document.getElementById('form-stock-item');
+    if (stockForm) {
+      stockForm.onsubmit = async (e) => {
+        e.preventDefault();
+        await saveStockItem({
+          id: document.getElementById('stock-edit-id').value || null,
+          name: document.getElementById('stock-name-in').value,
+          case_label: document.getElementById('stock-case-label-in').value,
+          quantity: document.getElementById('stock-qty-in').value,
+          units_per_case: document.getElementById('stock-upc-in').value,
+          unit_label: document.getElementById('stock-unit-in').value,
+          low_threshold: document.getElementById('stock-threshold-in').value
+        });
+        e.target.reset();
+        closeModal('modal-stock');
+      };
+    }
+
+    const stockReportBtn = document.getElementById('btn-stock-tg-report');
+    if (stockReportBtn) {
+      stockReportBtn.onclick = async () => {
+        const cfg = getTelegramConfig();
+        if (!cfg.botToken || !cfg.chats.length) {
+          showToast('Telegram Bağlı Değil', 'Önce Ekip sekmesinden Telegram Bot Token ve sohbet ekleyin.', 'danger');
+          return;
+        }
+        showToast('Gönderiliyor', 'Güncel koli stok raporu Telegram\'a iletiliyor...');
+        const { data, error } = await supabase.functions.invoke('send-telegram', {
+          body: { mode: 'stock_summary' }
+        });
+        if (!error && data?.sent > 0) {
+          showToast('Stok Raporu Gönderildi', `${data.sent} Telegram sohbetine güncel stok tablosu iletildi.`, 'success');
+        } else {
+          showToast('Gönderilemedi', data?.errors?.[0] || error?.message || 'Telegram ayarlarını kontrol edin.', 'danger');
+        }
+      };
+    }
 
     document.getElementById('form-tg-token').onsubmit = async (e) => {
       e.preventDefault();
